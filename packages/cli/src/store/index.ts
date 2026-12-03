@@ -30,7 +30,7 @@ import { placeholderOutputSql } from "./placeholder-sql.js";
 import { requireTicketKey } from "@claude-stats/core/tickets";
 import { sanitizePromptText, decodeHtmlEntities } from "@claude-stats/core/sanitize";
 
-export const SCHEMA_VERSION = 28;
+export const SCHEMA_VERSION = 29;
 
 /**
  * SQL (0/1) classifying a `messages` row as a long-context request, over the
@@ -236,6 +236,7 @@ export class Store {
     if (current < 26) this.migrateToV26();
     if (current < 27) this.migrateToV27();
     if (current < 28) this.migrateToV28();
+    if (current < 29) this.migrateToV29();
 
     // Stamp the version FORWARD ONLY.
     //
@@ -689,6 +690,72 @@ export class Store {
           agent_id    TEXT,
           timestamp   INTEGER,
           shape_hash  TEXT
+        );
+      `);
+      this.db.exec("COMMIT");
+    } catch (err) {
+      try {
+        this.db.exec("ROLLBACK");
+      } catch {
+        /* the transaction was already closed */
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * V29 — which backend served each message (gateway support, P2).
+   *
+   * `messages.backend`: the backend label assigned from the backend-marks
+   * file (`backend/` + core `assignBackends`). A non-default label = that
+   * backend; `'default'` = positively the login backend (a `default` mark
+   * matched the turn); NULL = not assessed (no marks for the session, or the
+   * turn's hook did not fire). Written ONLY by `applyBackendStamps`; the
+   * messages upsert never names the column, so a re-collect keeps it.
+   *
+   * `backend_marks`: the parsed marks, so stamps can be recomputed without the
+   * file. One row per (session, second, label) with a count `n`, because two
+   * prompts in one second are two slots. `cwd` from the file is never stored.
+   *
+   * `backend_marks_state`: read offset of the marks file plus a hash of the
+   * consumed head, to notice a truncated or replaced file.
+   *
+   * Additive + idempotent, zero backfill: history gains stamps through
+   * `repair backends` (or the next collect touching the session). The hourly
+   * rollup gains no backend dimension here (P4 does that with its readers).
+   */
+  private migrateToV29(): void {
+    const hasMessages =
+      (this.db
+        .prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'messages'")
+        .get() as { n: number }).n > 0;
+    // Same lock protocol as V28: concurrent openers wait, then see the result.
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      if (hasMessages) {
+        const cols = this.db.prepare("PRAGMA table_info(messages)").all() as Array<{ name: string }>;
+        if (!cols.some((c) => c.name === "backend")) {
+          try {
+            this.db.exec("ALTER TABLE messages ADD COLUMN backend TEXT");
+          } catch (err) {
+            if (!/duplicate column name/i.test(String((err as Error)?.message))) throw err;
+          }
+        }
+      }
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS backend_marks (
+          session_id TEXT NOT NULL,
+          timestamp  INTEGER NOT NULL,
+          label      TEXT NOT NULL,
+          n          INTEGER NOT NULL DEFAULT 1,
+          PRIMARY KEY (session_id, timestamp, label)
+        );
+        CREATE TABLE IF NOT EXISTS backend_marks_state (
+          file_path       TEXT PRIMARY KEY,
+          offset_bytes    INTEGER NOT NULL DEFAULT 0,
+          head_hash       TEXT NOT NULL DEFAULT '',
+          head_len        INTEGER NOT NULL DEFAULT 0,
+          updated_at      INTEGER NOT NULL
         );
       `);
       this.db.exec("COMMIT");
@@ -1968,6 +2035,133 @@ export class Store {
     for (const r of rows) {
       stmt.run(r.requestId, sessionId, r.agentId, r.timestamp, r.shapeHash);
     }
+  }
+
+  // ─── Backend marks (V29) ──────────────────────────────────────────────────
+
+  /** Read state of a marks file, or null before its first read. */
+  getBackendMarksState(filePath: string): { offset: number; headHash: string; headLen: number } | null {
+    const row = this.db
+      .prepare("SELECT offset_bytes, head_hash, head_len FROM backend_marks_state WHERE file_path = ?")
+      .get(filePath) as { offset_bytes: number; head_hash: string; head_len: number } | undefined;
+    return row ? { offset: row.offset_bytes, headHash: row.head_hash, headLen: row.head_len } : null;
+  }
+
+  setBackendMarksState(filePath: string, st: { offset: number; headHash: string; headLen: number }, now: number): void {
+    this.db
+      .prepare(
+        `INSERT INTO backend_marks_state (file_path, offset_bytes, head_hash, head_len, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (file_path) DO UPDATE SET
+           offset_bytes = excluded.offset_bytes, head_hash = excluded.head_hash,
+           head_len = excluded.head_len, updated_at = excluded.updated_at`,
+      )
+      .run(filePath, st.offset, st.headHash, st.headLen, now);
+  }
+
+  /**
+   * Add marks read from the file: each line adds 1 to its
+   * (session, second, label) count. Callers read each byte range once
+   * (checkpointed), so the counts are exact; a re-read from byte 0 must
+   * `clearBackendMarks()` first.
+   */
+  addBackendMarks(marks: ReadonlyArray<{ sessionId: string; timestamp: number; label: string }>): void {
+    if (marks.length === 0) return;
+    const stmt = this.db.prepare(
+      `INSERT INTO backend_marks (session_id, timestamp, label, n) VALUES (?, ?, ?, 1)
+       ON CONFLICT (session_id, timestamp, label) DO UPDATE SET n = n + 1`,
+    );
+    for (const m of marks) stmt.run(m.sessionId, m.timestamp, m.label);
+  }
+
+  clearBackendMarks(): void {
+    this.db.exec("DELETE FROM backend_marks");
+  }
+
+  /** Marks of one session, one entry per line (rows expanded by `n`). */
+  getBackendMarks(sessionId: string): Array<{ sessionId: string; timestamp: number; label: string }> {
+    const rows = this.db
+      .prepare("SELECT timestamp, label, n FROM backend_marks WHERE session_id = ? ORDER BY timestamp, label")
+      .all(sessionId) as Array<{ timestamp: number; label: string; n: number }>;
+    const out: Array<{ sessionId: string; timestamp: number; label: string }> = [];
+    for (const r of rows) for (let i = 0; i < r.n; i++) out.push({ sessionId, timestamp: r.timestamp, label: r.label });
+    return out;
+  }
+
+  /** Session ids that have at least one mark. */
+  sessionIdsWithBackendMarks(): string[] {
+    return (this.db.prepare("SELECT DISTINCT session_id FROM backend_marks").all() as Array<{ session_id: string }>)
+      .map((r) => r.session_id);
+  }
+
+  /** Session ids that have at least one stamped message (any non-NULL backend). */
+  sessionIdsWithBackendStamps(): string[] {
+    return (
+      this.db.prepare("SELECT DISTINCT session_id FROM messages WHERE backend IS NOT NULL").all() as Array<{
+        session_id: string;
+      }>
+    ).map((r) => r.session_id);
+  }
+
+  /**
+   * The top-level session of `sessionId`: follows `parent_session_id` up
+   * (bounded; a cycle or a missing parent stops the walk where it is).
+   */
+  rootSessionId(sessionId: string): string {
+    const stmt = this.db.prepare("SELECT parent_session_id FROM sessions WHERE session_id = ?");
+    let cur = sessionId;
+    const seen = new Set<string>([cur]);
+    for (let depth = 0; depth < 16; depth++) {
+      const row = stmt.get(cur) as { parent_session_id: string | null } | undefined;
+      const parent = row?.parent_session_id ?? null;
+      if (parent === null || seen.has(parent)) break;
+      seen.add(parent);
+      cur = parent;
+    }
+    return cur;
+  }
+
+  /**
+   * Messages of a top-level session and of every subagent session below it
+   * (any depth), with what `assignBackends` needs. Subagent rows report the
+   * ROOT session id, because marks carry the main session's id.
+   */
+  getBackendStampRows(rootSessionId: string): Array<{
+    uuid: string; sessionId: string; timestamp: number | null; isTurnStart: boolean; isSubagent: boolean;
+    backend: string | null;
+  }> {
+    const rows = this.db
+      .prepare(
+        `WITH RECURSIVE tree(session_id, depth) AS (
+           SELECT ?, 0
+           UNION
+           SELECT s.session_id, tree.depth + 1 FROM sessions s
+             JOIN tree ON s.parent_session_id = tree.session_id
+           WHERE tree.depth < 16
+         )
+         SELECT m.uuid, m.timestamp, m.is_turn_start, tree.depth > 0 AS is_sub, m.backend
+           FROM messages m JOIN tree ON m.session_id = tree.session_id`,
+      )
+      .all(rootSessionId) as Array<{
+        uuid: string; timestamp: number | null; is_turn_start: number; is_sub: number; backend: string | null;
+      }>;
+    return rows.map((r) => ({
+      uuid: r.uuid,
+      sessionId: rootSessionId,
+      timestamp: r.timestamp,
+      isTurnStart: r.is_turn_start === 1,
+      isSubagent: r.is_sub === 1,
+      backend: r.backend,
+    }));
+  }
+
+  /** Set `messages.backend` per uuid; returns the number of rows that changed. */
+  applyBackendStamps(stamps: ReadonlyArray<{ uuid: string; backend: string | null }>): number {
+    if (stamps.length === 0) return 0;
+    const stmt = this.db.prepare("UPDATE messages SET backend = ? WHERE uuid = ? AND backend IS NOT ?");
+    let changed = 0;
+    for (const s of stamps) changed += Number(stmt.run(s.backend, s.uuid, s.backend).changes);
+    return changed;
   }
 
   /** Row count of `api_requests` (V28) — repair summaries and diagnostics. */

@@ -446,6 +446,16 @@
       "dryRunSummary": "{{files}} 個のトランスクリプトファイルが再解析され、{{lines}} 行の api-request 行が読み取られます。",
       "parseErrors": "⚠  再解析中に {{count}} 件の解析エラーが報告されました。",
       "lockHeld": "別の修復処理が実行中です (pid {{pid}}、開始: {{started}})。完了するまでお待ちください。該当のプロセスが既に存在しない場合は、repair_dedupe_lock メタデータ行を削除してください。"
+    },
+    "backends": {
+      "description": "マークファイルからバックエンドマークを再構築し、マークまたはスタンプを持つすべての session について、各メッセージを処理したバックエンドを再スタンプします。",
+      "dryRunOption": "何も書き込まずに、変更される session 数とメッセージ数を報告します。",
+      "dryRunHeader": "バックエンドの再スタンプ (ドライラン) — 変更は書き込まれていません:",
+      "doneHeader": "バックエンドの再スタンプが完了しました:",
+      "noFile": "backend-marks ファイルが見つかりません。保存済みのマークから再スタンプしました。",
+      "summary": "{{marks}} 件のマークを読み込みました ({{rejected}} 行を拒否)。{{sessions}} 件の session を再スタンプし、{{messages}} 件のメッセージを変更しました。",
+      "dryRunSummary": "{{marks}} 件のマークを読み込みました ({{rejected}} 行を拒否)。{{sessions}} 件の session が再スタンプされ、{{messages}} 件のメッセージが変更される予定です。",
+      "turns": "ターン: 他のバックエンド {{marked}} 件、ログインバックエンド {{default}} 件、マークなし {{unmarked}} 件。"
     }
   },
   "archive": {

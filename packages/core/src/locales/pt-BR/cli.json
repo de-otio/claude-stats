@@ -449,6 +449,16 @@
       "dryRunSummary": "{{files}} arquivos de transcript seriam reanalisados, {{lines}} linhas de api-request seriam lidas.",
       "parseErrors": "⚠  {{count}} erros de análise relatados durante a reanálise.",
       "lockHeld": "Outro reparo está em execução (pid {{pid}}, iniciado em {{started}}). Aguarde a conclusão ou exclua a linha de metadados repair_dedupe_lock se esse processo não existir mais."
+    },
+    "backends": {
+      "description": "Reconstrói as marcas de backend a partir do arquivo de marcas e reatribui o backend que atendeu cada mensagem, para todas as sessões que têm marcas ou atribuições.",
+      "dryRunOption": "Informa quantas sessões e mensagens seriam alteradas, sem gravar nada.",
+      "dryRunHeader": "Reatribuição de backend (simulação) — nenhuma alteração gravada:",
+      "doneHeader": "Reatribuição de backend concluída:",
+      "noFile": "Nenhum arquivo de marcas de backend encontrado; reatribuição feita com as marcas já armazenadas.",
+      "summary": "{{marks}} marcas lidas ({{rejected}} linhas rejeitadas); {{sessions}} sessões reatribuídas, {{messages}} mensagens alteradas.",
+      "dryRunSummary": "{{marks}} marcas lidas ({{rejected}} linhas rejeitadas); {{sessions}} sessões seriam reatribuídas, {{messages}} mensagens seriam alteradas.",
+      "turns": "Turnos: {{marked}} em outro backend, {{default}} no backend de login, {{unmarked}} sem marca."
     }
   },
   "archive": {

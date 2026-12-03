@@ -452,6 +452,16 @@
       "dryRunSummary": "Plików transkryptów do ponownej analizy: {{files}}, wierszy api-request do odczytania: {{lines}}.",
       "parseErrors": "⚠  Błędy analizy zgłoszone podczas ponownej analizy: {{count}}.",
       "lockHeld": "Trwa inna naprawa (pid {{pid}}, rozpoczęta {{started}}). Poczekaj na jej zakończenie lub usuń wiersz metadanych repair_dedupe_lock, jeśli ten proces już nie istnieje."
+    },
+    "backends": {
+      "description": "Odbuduj znaczniki backendu z pliku znaczników i ponownie oznacz, który backend obsłużył każdą wiadomość, dla każdej sesji mającej znaczniki lub oznaczenia.",
+      "dryRunOption": "Pokaż, ile sesji i wiadomości zostałoby zmienionych, bez zapisywania czegokolwiek.",
+      "dryRunHeader": "Ponowne oznaczanie backendów (przebieg próbny) — nie zapisano zmian:",
+      "doneHeader": "Ponowne oznaczanie backendów zakończone:",
+      "noFile": "Nie znaleziono pliku znaczników backendu; ponownie oznaczono na podstawie już zapisanych znaczników.",
+      "summary": "Odczytane znaczniki: {{marks}} (odrzucone wiersze: {{rejected}}); ponownie oznaczone sesje: {{sessions}}, zmienione wiadomości: {{messages}}.",
+      "dryRunSummary": "Odczytane znaczniki: {{marks}} (odrzucone wiersze: {{rejected}}); sesje do ponownego oznaczenia: {{sessions}}, wiadomości do zmiany: {{messages}}.",
+      "turns": "Tury: na innym backendzie: {{marked}}, na backendzie logowania: {{default}}, bez znacznika: {{unmarked}}."
     }
   },
   "archive": {

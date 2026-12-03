@@ -446,6 +446,16 @@
       "dryRunSummary": "将重新解析 {{files}} 个转录文件,读取 {{lines}} 行 api-request。",
       "parseErrors": "⚠  重新解析期间报告了 {{count}} 个解析错误。",
       "lockHeld": "另一个修复正在运行(pid {{pid}},启动于 {{started}})。请等待其完成;如果该进程已不存在,请删除 repair_dedupe_lock 元数据行。"
+    },
+    "backends": {
+      "description": "根据标记文件重建后端标记，并为每个含有标记或标注的 session 重新标注每条消息由哪个后端处理。",
+      "dryRunOption": "仅报告将有多少 session 和消息发生变更，不写入任何内容。",
+      "dryRunHeader": "后端重新标注（试运行）— 未写入任何更改：",
+      "doneHeader": "后端重新标注完成：",
+      "noFile": "未找到后端标记文件；已根据已存储的标记重新标注。",
+      "summary": "已读取 {{marks}} 个标记（拒绝 {{rejected}} 行）；已重新标注 {{sessions}} 个 session，更改了 {{messages}} 条消息。",
+      "dryRunSummary": "已读取 {{marks}} 个标记（拒绝 {{rejected}} 行）；将重新标注 {{sessions}} 个 session，将更改 {{messages}} 条消息。",
+      "turns": "轮次：{{marked}} 个在其他后端，{{default}} 个在登录后端，{{unmarked}} 个无标记。"
     }
   },
   "archive": {

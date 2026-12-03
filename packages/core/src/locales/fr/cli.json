@@ -449,6 +449,16 @@
       "dryRunSummary": "{{files}} fichiers de transcription seraient réanalysés, {{lines}} lignes api-request seraient lues.",
       "parseErrors": "⚠  {{count}} erreurs d'analyse signalées pendant la réanalyse.",
       "lockHeld": "Une autre réparation est en cours (pid {{pid}}, démarrée {{started}}). Attendez qu'elle se termine, ou supprimez la ligne de métadonnées repair_dedupe_lock si ce processus n'existe plus."
+    },
+    "backends": {
+      "description": "Reconstruit les marques de backend à partir du fichier de marques et réétiquette le backend ayant servi chaque message, pour chaque session comportant des marques ou des étiquettes.",
+      "dryRunOption": "Indique combien de sessions et de messages seraient modifiés, sans rien écrire.",
+      "dryRunHeader": "Réétiquetage des backends (simulation) — aucune modification écrite :",
+      "doneHeader": "Réétiquetage des backends terminé :",
+      "noFile": "Aucun fichier de marques de backend trouvé ; réétiquetage effectué à partir des marques déjà stockées.",
+      "summary": "{{marks}} marques lues ({{rejected}} lignes rejetées) ; {{sessions}} sessions réétiquetées, {{messages}} messages modifiés.",
+      "dryRunSummary": "{{marks}} marques lues ({{rejected}} lignes rejetées) ; {{sessions}} sessions seraient réétiquetées, {{messages}} messages seraient modifiés.",
+      "turns": "Tours : {{marked}} sur un autre backend, {{default}} sur le backend de connexion, {{unmarked}} sans marque."
     }
   },
   "archive": {

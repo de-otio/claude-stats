@@ -69,6 +69,8 @@ export interface BackendAssignment {
    * the login backend (or could not be placed: see `unplacedMessages`).
    */
   labels: Map<string, string>;
+  /** How each placed message's segment was decided (every placed row of a session with a main row). */
+  rowBasis: Map<string, SegmentBasis>;
   /** Segments labelled with a non-default backend. */
   markedSegments: number;
   /** Segments positively on the login backend (a `default` slot). */
@@ -136,6 +138,7 @@ export function assignBackends(
   // Built up locally and returned; nothing the caller passed in is mutated.
   const result: BackendAssignment = {
     labels: new Map(),
+    rowBasis: new Map(),
     markedSegments: 0,
     defaultSegments: 0,
     unmarkedSegments: 0,
@@ -165,6 +168,8 @@ export function assignBackends(
     const sorted = [...rows].sort(byTsThenUuid);
     const slots = promptSlots(marksBySession.get(sessionId) ?? []);
     const used = new Array<boolean>(slots.length).fill(false);
+
+    const segOffset = result.segments.length; // this session's first entry in `segments`
 
     // Rule 1: segment starts.
     const main = sorted.filter((m) => !m.isSubagent);
@@ -237,6 +242,7 @@ export function assignBackends(
       if (k < 0) continue;
       const label = segLabels[k];
       if (label != null) result.labels.set(m.uuid, label);
+      result.rowBasis.set(m.uuid, result.segments[segOffset + k]!.basis);
     }
   }
   return result;

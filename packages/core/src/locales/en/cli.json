@@ -447,6 +447,16 @@
       "dryRunSummary": "{{files}} transcript files would be re-parsed, {{lines}} api-request lines would be read.",
       "parseErrors": "⚠  {{count}} parse errors reported during the re-parse.",
       "lockHeld": "Another repair is running (pid {{pid}}, started {{started}}). Wait for it to finish, or delete the repair_dedupe_lock metadata row if that process is gone."
+    },
+    "backends": {
+      "description": "Rebuild the backend marks from the marks file and restamp which backend served each message, for every session that has marks or stamps.",
+      "dryRunOption": "Report how many sessions and messages would change without writing anything.",
+      "dryRunHeader": "Backend restamp (dry run) — no changes written:",
+      "doneHeader": "Backend restamp complete:",
+      "noFile": "No backend-marks file found; restamped from the marks already stored.",
+      "summary": "{{marks}} marks read ({{rejected}} lines rejected); {{sessions}} sessions restamped, {{messages}} messages changed.",
+      "dryRunSummary": "{{marks}} marks read ({{rejected}} lines rejected); {{sessions}} sessions would be restamped, {{messages}} messages would change.",
+      "turns": "Turns: {{marked}} on another backend, {{default}} on the login backend, {{unmarked}} without a mark."
     }
   },
   "errors": {

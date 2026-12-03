@@ -47,6 +47,10 @@ export const paths = {
    *  partitioned and the bundle is conflict-free by construction. */
   bundleDir: path.join(home, ".claude-stats", "bundle"),
 
+  /** ~/.claude-stats/backend-marks.jsonl — one line per submitted prompt, written by
+   *  the user's `UserPromptSubmit` hooks (one per backend); read by `backend/`. */
+  backendMarksFile: path.join(home, ".claude-stats", "backend-marks.jsonl"),
+
   /** ~/.claude-stats/config.json (config.ts is the authoritative loader) */
   configFile: path.join(home, ".claude-stats", "config.json"),
 

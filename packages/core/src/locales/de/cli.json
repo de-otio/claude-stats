@@ -446,6 +446,16 @@
       "dryRunSummary": "{{files}} Transkriptdateien würden erneut analysiert, {{lines}} api-request-Zeilen würden gelesen.",
       "parseErrors": "⚠  {{count}} Parse-Fehler während der erneuten Analyse gemeldet.",
       "lockHeld": "Eine andere Reparatur läuft (pid {{pid}}, gestartet {{started}}). Warten Sie, bis sie abgeschlossen ist, oder löschen Sie die Metadatenzeile repair_dedupe_lock, falls dieser Prozess nicht mehr existiert."
+    },
+    "backends": {
+      "description": "Baut die Backend-Markierungen aus der Markierungsdatei neu auf und weist für jede Session mit Markierungen oder Zuordnungen erneut zu, welches Backend jede Nachricht verarbeitet hat.",
+      "dryRunOption": "Meldet, wie viele Sessions und Nachrichten sich ändern würden, ohne etwas zu schreiben.",
+      "dryRunHeader": "Backend-Neuzuordnung (Probelauf) – keine Änderungen geschrieben:",
+      "doneHeader": "Backend-Neuzuordnung abgeschlossen:",
+      "noFile": "Keine Backend-Markierungsdatei gefunden; Neuzuordnung anhand der bereits gespeicherten Markierungen.",
+      "summary": "{{marks}} Markierungen gelesen ({{rejected}} Zeilen abgelehnt); {{sessions}} Sessions neu zugeordnet, {{messages}} Nachrichten geändert.",
+      "dryRunSummary": "{{marks}} Markierungen gelesen ({{rejected}} Zeilen abgelehnt); {{sessions}} Sessions würden neu zugeordnet, {{messages}} Nachrichten würden sich ändern.",
+      "turns": "Turns: {{marked}} auf einem anderen Backend, {{default}} auf dem Login-Backend, {{unmarked}} ohne Markierung."
     }
   },
   "archive": {
