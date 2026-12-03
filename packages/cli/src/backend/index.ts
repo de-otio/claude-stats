@@ -113,6 +113,8 @@ export interface StampResult {
   markedSegments: number;
   defaultSegments: number;
   unmarkedSegments: number;
+  /** Turns before a session's first mark (pre-hook history); not in `unmarkedSegments`. */
+  preMarkSegments: number;
 }
 
 /**
@@ -131,7 +133,7 @@ export function stampBackends(
   opts: { dryRun?: boolean; marksFor?: (rootSessionId: string) => BackendMark[] } = {},
 ): StampResult {
   const marksFor = opts.marksFor ?? ((id: string) => store.getBackendMarks(id));
-  const result: StampResult = { sessions: 0, messagesChanged: 0, markedSegments: 0, defaultSegments: 0, unmarkedSegments: 0 };
+  const result: StampResult = { sessions: 0, messagesChanged: 0, markedSegments: 0, defaultSegments: 0, unmarkedSegments: 0, preMarkSegments: 0 };
   const roots = new Set<string>();
   for (const id of sessionIds) roots.add(store.rootSessionId(id));
 
@@ -150,6 +152,7 @@ export function stampBackends(
       result.markedSegments += a.markedSegments;
       result.defaultSegments += a.defaultSegments;
       result.unmarkedSegments += a.unmarkedSegments;
+      result.preMarkSegments += a.preMarkSegments;
       if (!opts.dryRun) store.applyBackendStamps(changed);
     }
   };

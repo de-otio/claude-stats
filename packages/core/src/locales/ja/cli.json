@@ -347,7 +347,8 @@
     "costBasisClean": "集計対象の全行がレスポンス単位です",
     "backends": "バックエンド",
     "backendsDetail": "ログイン {{login}}、その他のバックエンド {{other}}、マークなし {{unmarked}} ターン",
-    "backendsUnassessed": "使用量がゼロでバックエンドのマークがない応答が {{count}} 件あります: バックエンドの hook がマークを記録していない可能性があります"
+    "backendsUnassessed": "使用量がゼロでバックエンドのマークがない応答が {{count}} 件あります: バックエンドの hook がマークを記録していない可能性があります",
+    "backendsBeforeMarks": "{{count}} 件の以前のターンはセッションの最初のマークより前のものです（フック導入前のため未評価）"
   },
   "config": {
     "noConfig": "（設定なし）",
@@ -463,7 +464,8 @@
       "noFile": "backend-marks ファイルが見つかりません。保存済みのマークから再スタンプしました。",
       "summary": "{{marks}} 件のマークを読み込みました ({{rejected}} 行を拒否)。{{sessions}} 件の session を再スタンプし、{{messages}} 件のメッセージを変更しました。",
       "dryRunSummary": "{{marks}} 件のマークを読み込みました ({{rejected}} 行を拒否)。{{sessions}} 件の session が再スタンプされ、{{messages}} 件のメッセージが変更される予定です。",
-      "turns": "ターン: 他のバックエンド {{marked}} 件、ログインバックエンド {{default}} 件、マークなし {{unmarked}} 件。"
+      "turns": "ターン: 他のバックエンド {{marked}} 件、ログインバックエンド {{default}} 件、マークなし {{unmarked}} 件。",
+      "preMarkTurns": "{{count}} 件の以前のターンはセッションの最初のマークより前のものです（フック導入前のため未評価）。"
     }
   },
   "archive": {

@@ -5113,8 +5113,9 @@ export class Store {
    * Backend-marks health over ALL history (schema V29). Counts only.
    *
    * - `marksStored`: prompts recorded in `backend_marks` (sum of `n`).
-   * - `turns`: prompt turns by stamp — login backend, another backend, or
-   *   unmarked (a session WITH marks whose turn got none: a hook failed).
+   * - `turns`: prompt turns by stamp — login backend, another backend,
+   *   unmarked (a session WITH marks whose turn got none: a hook failed), or
+   *   before the session's first mark (pre-hook history, not a failure).
    * - `unassessedZeroUsageResponses`: responses with no stamp that look like a
    *   non-login backend's (all-zero usage, no request id, a real model). Above
    *   zero means turns went to a backend whose hook is not logging marks.
@@ -5128,10 +5129,13 @@ export class Store {
       SELECT
         SUM(CASE WHEN backend = 'default' THEN 1 ELSE 0 END) AS login,
         SUM(CASE WHEN backend IS NOT NULL AND backend <> 'default' THEN 1 ELSE 0 END) AS other,
-        SUM(CASE WHEN backend IS NULL
-                  AND session_id IN (SELECT DISTINCT session_id FROM backend_marks) THEN 1 ELSE 0 END) AS unmarked
-      FROM messages WHERE is_turn_start = 1
-    `).get() as { login: number | null; other: number | null; unmarked: number | null };
+        SUM(CASE WHEN backend IS NULL AND fm.first IS NOT NULL AND m.timestamp >= fm.first THEN 1 ELSE 0 END) AS unmarked,
+        SUM(CASE WHEN backend IS NULL AND fm.first IS NOT NULL AND m.timestamp < fm.first THEN 1 ELSE 0 END) AS before_marks
+      FROM messages m
+      LEFT JOIN (SELECT session_id, MIN(timestamp) AS first FROM backend_marks GROUP BY session_id) fm
+        ON fm.session_id = m.session_id
+      WHERE m.is_turn_start = 1
+    `).get() as { login: number | null; other: number | null; unmarked: number | null; before_marks: number | null };
     const zero = one<{ c: number }>(`
       SELECT COUNT(*) AS c FROM messages
       WHERE usage_counted = 1 AND backend IS NULL AND request_ref IS NULL AND message_id IS NOT NULL
@@ -5142,7 +5146,12 @@ export class Store {
       marksStored: marks.n ?? 0,
       sessionsWithMarks: marks.s,
       lastMarkAt: marks.last,
-      turns: { login: turns.login ?? 0, other: turns.other ?? 0, unmarked: turns.unmarked ?? 0 },
+      turns: {
+        login: turns.login ?? 0,
+        other: turns.other ?? 0,
+        unmarked: turns.unmarked ?? 0,
+        beforeMarks: turns.before_marks ?? 0,
+      },
       unassessedZeroUsageResponses: zero.c,
     };
   }
@@ -6101,7 +6110,12 @@ export interface BackendHealth {
   marksStored: number;
   sessionsWithMarks: number;
   lastMarkAt: number | null;
-  turns: { login: number; other: number; unmarked: number };
+  /**
+   * Prompt turns by stamp. `unmarked`: no stamp although the session already
+   * had marks (a hook failed). `beforeMarks`: no stamp, before the session's
+   * first mark (history from before the hooks; not a failure).
+   */
+  turns: { login: number; other: number; unmarked: number; beforeMarks: number };
   unassessedZeroUsageResponses: number;
 }
 

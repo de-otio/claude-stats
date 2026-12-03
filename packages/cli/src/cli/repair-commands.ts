@@ -124,6 +124,7 @@ function runRepairBackends(dryRun: boolean): void {
       }),
     );
     console.log(t("cli:repair.backends.turns", { marked: s.markedTurns, default: s.defaultTurns, unmarked: s.unmarkedTurns }));
+    if (s.preMarkTurns > 0) console.log(t("cli:repair.backends.preMarkTurns", { count: s.preMarkTurns }));
   } finally {
     store.close();
   }

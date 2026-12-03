@@ -349,7 +349,8 @@
     "costBasisClean": "chaque ligne comptée est par réponse",
     "backends": "Backends",
     "backendsDetail": "{{login}} via connexion, {{other}} via un autre backend, {{unmarked}} tours non marqués",
-    "backendsUnassessed": "{{count}} réponses sans utilisation ni marque de backend : le hook d'un backend n'enregistre peut-être pas les marques"
+    "backendsUnassessed": "{{count}} réponses sans utilisation ni marque de backend : le hook d'un backend n'enregistre peut-être pas les marques",
+    "backendsBeforeMarks": "{{count}} tours plus anciens précèdent la première marque de leur session (avant les hooks ; non évalués)"
   },
   "config": {
     "noConfig": "(aucune configuration définie)",
@@ -466,7 +467,8 @@
       "noFile": "Aucun fichier de marques de backend trouvé ; réétiquetage effectué à partir des marques déjà stockées.",
       "summary": "{{marks}} marques lues ({{rejected}} lignes rejetées) ; {{sessions}} sessions réétiquetées, {{messages}} messages modifiés.",
       "dryRunSummary": "{{marks}} marques lues ({{rejected}} lignes rejetées) ; {{sessions}} sessions seraient réétiquetées, {{messages}} messages seraient modifiés.",
-      "turns": "Tours : {{marked}} sur un autre backend, {{default}} sur le backend de connexion, {{unmarked}} sans marque."
+      "turns": "Tours : {{marked}} sur un autre backend, {{default}} sur le backend de connexion, {{unmarked}} sans marque.",
+      "preMarkTurns": "{{count}} tours plus anciens précèdent la première marque de leur session (avant les hooks ; non évalués)."
     }
   },
   "archive": {

@@ -347,7 +347,8 @@
     "costBasisClean": "所有计入的行均为按响应计数",
     "backends": "后端",
     "backendsDetail": "登录 {{login}} 轮，其他后端 {{other}} 轮，未标记 {{unmarked}} 轮",
-    "backendsUnassessed": "{{count}} 个响应的用量为零且没有后端标记：某个后端的 hook 可能未记录标记"
+    "backendsUnassessed": "{{count}} 个响应的用量为零且没有后端标记：某个后端的 hook 可能未记录标记",
+    "backendsBeforeMarks": "{{count}} 个较早的轮次早于其 session 的首个标记（产生于启用 hook 之前；未评估）"
   },
   "config": {
     "noConfig": "（未设置任何配置）",
@@ -463,7 +464,8 @@
       "noFile": "未找到后端标记文件；已根据已存储的标记重新标注。",
       "summary": "已读取 {{marks}} 个标记（拒绝 {{rejected}} 行）；已重新标注 {{sessions}} 个 session，更改了 {{messages}} 条消息。",
       "dryRunSummary": "已读取 {{marks}} 个标记（拒绝 {{rejected}} 行）；将重新标注 {{sessions}} 个 session，将更改 {{messages}} 条消息。",
-      "turns": "轮次：{{marked}} 个在其他后端，{{default}} 个在登录后端，{{unmarked}} 个无标记。"
+      "turns": "轮次：{{marked}} 个在其他后端，{{default}} 个在登录后端，{{unmarked}} 个无标记。",
+      "preMarkTurns": "{{count}} 个较早的轮次早于其 session 的首个标记（产生于启用 hook 之前；未评估）。"
     }
   },
   "archive": {

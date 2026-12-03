@@ -36,6 +36,8 @@ export interface RepairBackendsSummary {
   markedTurns: number;
   defaultTurns: number;
   unmarkedTurns: number;
+  /** Turns before a session's first mark: history from before the hooks. */
+  preMarkTurns: number;
 }
 
 function readMarksFile(filePath: string): { present: boolean; marks: BackendMark[]; rejected: number } {
@@ -108,5 +110,6 @@ export function repairBackends(
     markedTurns: stamp.markedSegments,
     defaultTurns: stamp.defaultSegments,
     unmarkedTurns: stamp.unmarkedSegments,
+    preMarkTurns: stamp.preMarkSegments,
   };
 }

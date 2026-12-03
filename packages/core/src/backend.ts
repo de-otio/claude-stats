@@ -20,7 +20,8 @@
  *    label has lines (two prompts in one second ⇒ two slots). A slot's label is
  *    its non-default label if any (the greatest, if several), else `default`.
  * 3. **Matching.** Segment k's window is `[prevLast − tolerance, start_k]`,
- *    `prevLast` being the latest row (any) before `start_k`; the first window
+ *    `prevLast` being the latest main-session row before `start_k` (a background
+ *    subagent may still write after the next prompt); the first window
  *    is unbounded below. Marks are floored to whole seconds and written before
  *    the request goes out, so a prompt's slot sits at or before its first
  *    response. Slots are matched one-to-one to segments, forwards: a segment
@@ -75,8 +76,17 @@ export interface BackendAssignment {
   markedSegments: number;
   /** Segments positively on the login backend (a `default` slot). */
   defaultSegments: number;
-  /** Segments with no slot at all. */
+  /**
+   * Segments with no slot although the session had marks by then: the hook
+   * did not run for that prompt. Excludes `preMarkSegments`.
+   */
   unmarkedSegments: number;
+  /**
+   * Segments with no slot that start before the session's first mark:
+   * history from before the hooks were installed, not a hook failure. Their
+   * basis is `unmarked` like any other segment without a slot.
+   */
+  preMarkSegments: number;
   /** Messages with no timestamp. */
   unplacedMessages: number;
   /** Every segment in session/start order, for diagnostics and the store. */
@@ -142,6 +152,7 @@ export function assignBackends(
     markedSegments: 0,
     defaultSegments: 0,
     unmarkedSegments: 0,
+    preMarkSegments: 0,
     unplacedMessages: 0,
     segments: [],
   };
@@ -180,13 +191,16 @@ export function assignBackends(
       if (m.isTurnStart && starts[starts.length - 1] !== m.timestamp) starts.push(m.timestamp!);
     }
 
-    // Rule 3: window bounds. Both ends are non-decreasing in k.
+    // Rule 3: window bounds. Both ends are non-decreasing in k. The lower
+    // bound comes from MAIN rows only: a background subagent keeps writing
+    // after its turn ends, so a subagent row can postdate the next prompt and
+    // would push the window past that prompt's mark.
     const los: number[] = [];
     {
       let i = 0;
       for (let k = 0; k < starts.length; k++) {
-        while (i < sorted.length && sorted[i]!.timestamp! < starts[k]!) i++;
-        los.push(k > 0 && i > 0 ? sorted[i - 1]!.timestamp! - tol : -Infinity);
+        while (i < main.length && main[i]!.timestamp! < starts[k]!) i++;
+        los.push(k > 0 && i > 0 ? main[i - 1]!.timestamp! - tol : -Infinity);
       }
     }
 
@@ -230,6 +244,7 @@ export function assignBackends(
       result.segments.push({ sessionId, start, label, basis });
       if (basis === "marked") result.markedSegments++;
       else if (basis === "default") result.defaultSegments++;
+      else if (slots.length === 0 || start < slots[0]!.ts) result.preMarkSegments++;
       else result.unmarkedSegments++;
       prevSlot = slot;
     }

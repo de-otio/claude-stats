@@ -153,7 +153,7 @@ describe("getBackendHealth", () => {
     seed(store);
     expect(store.getBackendHealth()).toEqual({
       marksStored: 2, sessionsWithMarks: 1, lastMarkAt: T0 + 59_000,
-      turns: { login: 1, other: 1, unmarked: 0 }, unassessedZeroUsageResponses: 0,
+      turns: { login: 1, other: 1, unmarked: 0, beforeMarks: 0 }, unassessedZeroUsageResponses: 0,
     });
   });
 
@@ -170,18 +170,27 @@ describe("getBackendHealth", () => {
     const store = openStore();
     seed(store);
     store.applyBackendStamps([{ uuid: "gw1", backend: null }]);
-    expect(store.getBackendHealth().turns).toEqual({ login: 1, other: 0, unmarked: 1 });
+    expect(store.getBackendHealth().turns).toEqual({ login: 1, other: 0, unmarked: 1, beforeMarks: 0 });
+  });
+
+  it("counts an unstamped prompt before the session's first mark as pre-hook history, not unmarked", () => {
+    const store = openStore();
+    seed(store);
+    store.upsertMessages([msg("old", T0 - 3_600_000, { isTurnStart: true, messageId: "msg_cccccccccccccccccccccccc", requestRef: "req_old00001", inputTokens: 5 })]);
+    expect(store.getBackendHealth().turns).toEqual({ login: 1, other: 1, unmarked: 0, beforeMarks: 1 });
   });
 });
 
 describe("rendered lines", () => {
   it("status prints nothing for a single-backend user and both lines when a hook looks missing", () => {
-    const quiet = { marksStored: 0, sessionsWithMarks: 0, lastMarkAt: null, turns: { login: 0, other: 0, unmarked: 0 }, unassessedZeroUsageResponses: 0 };
+    const quiet = { marksStored: 0, sessionsWithMarks: 0, lastMarkAt: null, turns: { login: 0, other: 0, unmarked: 0, beforeMarks: 0 }, unassessedZeroUsageResponses: 0 };
     expect(renderBackendHealthLines(quiet, tr)).toEqual([]);
     expect(renderBackendHealthLines(undefined, tr)).toEqual([]);
     const lines = renderBackendHealthLines({ ...quiet, unassessedZeroUsageResponses: 3 }, tr);
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain('cli:status.backendsUnassessed {"count":3}');
+    const hist = renderBackendHealthLines({ ...quiet, marksStored: 5, turns: { login: 5, other: 0, unmarked: 0, beforeMarks: 7 } }, tr);
+    expect(hist[1]).toContain('cli:status.backendsBeforeMarks {"count":7}');
   });
 
   it("report prints one line per non-login backend in its own currency, and none for the login backend", () => {

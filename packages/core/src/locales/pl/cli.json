@@ -351,7 +351,8 @@
     "costBasisClean": "każdy zliczony wiersz jest per-response",
     "backends": "Backendy",
     "backendsDetail": "logowanie: {{login}}, inny backend: {{other}}, tury bez oznaczenia: {{unmarked}}",
-    "backendsUnassessed": "Odpowiedzi z zerowym użyciem i bez oznaczenia backendu: {{count}}; hook backendu może nie zapisywać oznaczeń"
+    "backendsUnassessed": "Odpowiedzi z zerowym użyciem i bez oznaczenia backendu: {{count}}; hook backendu może nie zapisywać oznaczeń",
+    "backendsBeforeMarks": "Wcześniejsze tury ({{count}}) poprzedzają pierwszy znacznik swojej sesji (sprzed hooków; nie oceniono)"
   },
   "config": {
     "noConfig": "(brak ustawionej konfiguracji)",
@@ -469,7 +470,8 @@
       "noFile": "Nie znaleziono pliku znaczników backendu; ponownie oznaczono na podstawie już zapisanych znaczników.",
       "summary": "Odczytane znaczniki: {{marks}} (odrzucone wiersze: {{rejected}}); ponownie oznaczone sesje: {{sessions}}, zmienione wiadomości: {{messages}}.",
       "dryRunSummary": "Odczytane znaczniki: {{marks}} (odrzucone wiersze: {{rejected}}); sesje do ponownego oznaczenia: {{sessions}}, wiadomości do zmiany: {{messages}}.",
-      "turns": "Tury: na innym backendzie: {{marked}}, na backendzie logowania: {{default}}, bez znacznika: {{unmarked}}."
+      "turns": "Tury: na innym backendzie: {{marked}}, na backendzie logowania: {{default}}, bez znacznika: {{unmarked}}.",
+      "preMarkTurns": "Wcześniejsze tury ({{count}}) poprzedzają pierwszy znacznik swojej sesji (sprzed hooków; nie oceniono)."
     }
   },
   "archive": {
