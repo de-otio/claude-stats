@@ -30,7 +30,7 @@ import { placeholderOutputSql } from "./placeholder-sql.js";
 import { requireTicketKey } from "@claude-stats/core/tickets";
 import { sanitizePromptText, decodeHtmlEntities } from "@claude-stats/core/sanitize";
 
-export const SCHEMA_VERSION = 28;
+export const SCHEMA_VERSION = 30;
 
 /**
  * SQL (0/1) classifying a `messages` row as a long-context request, over the
@@ -236,6 +236,8 @@ export class Store {
     if (current < 26) this.migrateToV26();
     if (current < 27) this.migrateToV27();
     if (current < 28) this.migrateToV28();
+    if (current < 29) this.migrateToV29();
+    if (current < 30) this.migrateToV30();
 
     // Stamp the version FORWARD ONLY.
     //
@@ -691,6 +693,110 @@ export class Store {
           shape_hash  TEXT
         );
       `);
+      this.db.exec("COMMIT");
+    } catch (err) {
+      try {
+        this.db.exec("ROLLBACK");
+      } catch {
+        /* the transaction was already closed */
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * V29 — which backend served each message (gateway support, P2).
+   *
+   * `messages.backend`: the backend label assigned from the backend-marks
+   * file (`backend/` + core `assignBackends`). A non-default label = that
+   * backend; `'default'` = positively the login backend (a `default` mark
+   * matched the turn); NULL = not assessed (no marks for the session, or the
+   * turn's hook did not fire). Written ONLY by `applyBackendStamps`; the
+   * messages upsert never names the column, so a re-collect keeps it.
+   *
+   * `backend_marks`: the parsed marks, so stamps can be recomputed without the
+   * file. One row per (session, second, label) with a count `n`, because two
+   * prompts in one second are two slots. `cwd` from the file is never stored.
+   *
+   * `backend_marks_state`: read offset of the marks file plus a hash of the
+   * consumed head, to notice a truncated or replaced file.
+   *
+   * Additive + idempotent, zero backfill: history gains stamps through
+   * `repair backends` (or the next collect touching the session). The hourly
+   * rollup gains no backend dimension here (P4 does that with its readers).
+   */
+  private migrateToV29(): void {
+    const hasMessages =
+      (this.db
+        .prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'messages'")
+        .get() as { n: number }).n > 0;
+    // Same lock protocol as V28: concurrent openers wait, then see the result.
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      if (hasMessages) {
+        const cols = this.db.prepare("PRAGMA table_info(messages)").all() as Array<{ name: string }>;
+        if (!cols.some((c) => c.name === "backend")) {
+          try {
+            this.db.exec("ALTER TABLE messages ADD COLUMN backend TEXT");
+          } catch (err) {
+            if (!/duplicate column name/i.test(String((err as Error)?.message))) throw err;
+          }
+        }
+      }
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS backend_marks (
+          session_id TEXT NOT NULL,
+          timestamp  INTEGER NOT NULL,
+          label      TEXT NOT NULL,
+          n          INTEGER NOT NULL DEFAULT 1,
+          PRIMARY KEY (session_id, timestamp, label)
+        );
+        CREATE TABLE IF NOT EXISTS backend_marks_state (
+          file_path       TEXT PRIMARY KEY,
+          offset_bytes    INTEGER NOT NULL DEFAULT 0,
+          head_hash       TEXT NOT NULL DEFAULT '',
+          head_len        INTEGER NOT NULL DEFAULT 0,
+          updated_at      INTEGER NOT NULL
+        );
+      `);
+      this.db.exec("COMMIT");
+    } catch (err) {
+      try {
+        this.db.exec("ROLLBACK");
+      } catch {
+        /* the transaction was already closed */
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * V30 — character-based usage estimate per message (gateway support).
+   *
+   * `est_input_tokens` / `est_output_tokens`: ceil(chars / 4) of the user-side
+   * content since the previous assistant entry, and of the entry's own
+   * content (see `MessageRecord.estInputTokens`). Written for every message;
+   * READ only for rows whose backend reports no usage, and always shown as an
+   * estimate (lower bound), never summed with measured tokens. NULL = written
+   * before V30. Additive, zero backfill.
+   */
+  private migrateToV30(): void {
+    const hasMessages =
+      (this.db
+        .prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'messages'")
+        .get() as { n: number }).n > 0;
+    if (!hasMessages) return;
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const cols = this.db.prepare("PRAGMA table_info(messages)").all() as Array<{ name: string }>;
+      for (const col of ["est_input_tokens", "est_output_tokens"]) {
+        if (cols.some((c) => c.name === col)) continue;
+        try {
+          this.db.exec(`ALTER TABLE messages ADD COLUMN ${col} INTEGER`);
+        } catch (err) {
+          if (!/duplicate column name/i.test(String((err as Error)?.message))) throw err;
+        }
+      }
       this.db.exec("COMMIT");
     } catch (err) {
       try {
@@ -1802,8 +1908,8 @@ export class Store {
         prompt_text, tool_error_count,
         is_turn_start, web_search_requests, web_fetch_requests, is_throttled,
         message_id, usage_counted, cost_basis, effort, speed, thinking_tokens, skill,
-        request_ref
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        request_ref, est_input_tokens, est_output_tokens
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (uuid) DO UPDATE SET
         model                       = excluded.model,
         ${keepIfNoUsage("input_tokens")},
@@ -1839,6 +1945,15 @@ export class Store {
         -- that does not know the column (an older build, an un-upgraded
         -- peer's shard) supplies NULL and must not erase a known value.
         request_ref                 = COALESCE(excluded.request_ref, messages.request_ref),
+        -- V30 estimates: the larger known value wins. An incremental parse
+        -- that starts mid-file has not seen the user content before its
+        -- offset and would under-count the input; a writer that does not know
+        -- the columns supplies NULL and must not clear them. (Scalar MAX is
+        -- NULL when either side is NULL, hence the COALESCE fallbacks.)
+        est_input_tokens            = COALESCE(MAX(excluded.est_input_tokens, messages.est_input_tokens),
+                                               excluded.est_input_tokens, messages.est_input_tokens),
+        est_output_tokens           = COALESCE(MAX(excluded.est_output_tokens, messages.est_output_tokens),
+                                               excluded.est_output_tokens, messages.est_output_tokens),
         -- A re-parse is authoritative about its OWN basis, in both directions:
         -- this is how a repair clears 'pre-dedupe'. The worst-wins rule applies
         -- to the cross-device MERGE (sync-merge/merge.ts), not here.
@@ -1941,6 +2056,7 @@ export class Store {
         zero ? null : (r.thinkingTokens ?? null),
         r.skill ?? null,
         r.requestRef ?? null,
+        r.estInputTokens ?? null, r.estOutputTokens ?? null,
       );
     }
   }
@@ -1968,6 +2084,133 @@ export class Store {
     for (const r of rows) {
       stmt.run(r.requestId, sessionId, r.agentId, r.timestamp, r.shapeHash);
     }
+  }
+
+  // ─── Backend marks (V29) ──────────────────────────────────────────────────
+
+  /** Read state of a marks file, or null before its first read. */
+  getBackendMarksState(filePath: string): { offset: number; headHash: string; headLen: number } | null {
+    const row = this.db
+      .prepare("SELECT offset_bytes, head_hash, head_len FROM backend_marks_state WHERE file_path = ?")
+      .get(filePath) as { offset_bytes: number; head_hash: string; head_len: number } | undefined;
+    return row ? { offset: row.offset_bytes, headHash: row.head_hash, headLen: row.head_len } : null;
+  }
+
+  setBackendMarksState(filePath: string, st: { offset: number; headHash: string; headLen: number }, now: number): void {
+    this.db
+      .prepare(
+        `INSERT INTO backend_marks_state (file_path, offset_bytes, head_hash, head_len, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (file_path) DO UPDATE SET
+           offset_bytes = excluded.offset_bytes, head_hash = excluded.head_hash,
+           head_len = excluded.head_len, updated_at = excluded.updated_at`,
+      )
+      .run(filePath, st.offset, st.headHash, st.headLen, now);
+  }
+
+  /**
+   * Add marks read from the file: each line adds 1 to its
+   * (session, second, label) count. Callers read each byte range once
+   * (checkpointed), so the counts are exact; a re-read from byte 0 must
+   * `clearBackendMarks()` first.
+   */
+  addBackendMarks(marks: ReadonlyArray<{ sessionId: string; timestamp: number; label: string }>): void {
+    if (marks.length === 0) return;
+    const stmt = this.db.prepare(
+      `INSERT INTO backend_marks (session_id, timestamp, label, n) VALUES (?, ?, ?, 1)
+       ON CONFLICT (session_id, timestamp, label) DO UPDATE SET n = n + 1`,
+    );
+    for (const m of marks) stmt.run(m.sessionId, m.timestamp, m.label);
+  }
+
+  clearBackendMarks(): void {
+    this.db.exec("DELETE FROM backend_marks");
+  }
+
+  /** Marks of one session, one entry per line (rows expanded by `n`). */
+  getBackendMarks(sessionId: string): Array<{ sessionId: string; timestamp: number; label: string }> {
+    const rows = this.db
+      .prepare("SELECT timestamp, label, n FROM backend_marks WHERE session_id = ? ORDER BY timestamp, label")
+      .all(sessionId) as Array<{ timestamp: number; label: string; n: number }>;
+    const out: Array<{ sessionId: string; timestamp: number; label: string }> = [];
+    for (const r of rows) for (let i = 0; i < r.n; i++) out.push({ sessionId, timestamp: r.timestamp, label: r.label });
+    return out;
+  }
+
+  /** Session ids that have at least one mark. */
+  sessionIdsWithBackendMarks(): string[] {
+    return (this.db.prepare("SELECT DISTINCT session_id FROM backend_marks").all() as Array<{ session_id: string }>)
+      .map((r) => r.session_id);
+  }
+
+  /** Session ids that have at least one stamped message (any non-NULL backend). */
+  sessionIdsWithBackendStamps(): string[] {
+    return (
+      this.db.prepare("SELECT DISTINCT session_id FROM messages WHERE backend IS NOT NULL").all() as Array<{
+        session_id: string;
+      }>
+    ).map((r) => r.session_id);
+  }
+
+  /**
+   * The top-level session of `sessionId`: follows `parent_session_id` up
+   * (bounded; a cycle or a missing parent stops the walk where it is).
+   */
+  rootSessionId(sessionId: string): string {
+    const stmt = this.db.prepare("SELECT parent_session_id FROM sessions WHERE session_id = ?");
+    let cur = sessionId;
+    const seen = new Set<string>([cur]);
+    for (let depth = 0; depth < 16; depth++) {
+      const row = stmt.get(cur) as { parent_session_id: string | null } | undefined;
+      const parent = row?.parent_session_id ?? null;
+      if (parent === null || seen.has(parent)) break;
+      seen.add(parent);
+      cur = parent;
+    }
+    return cur;
+  }
+
+  /**
+   * Messages of a top-level session and of every subagent session below it
+   * (any depth), with what `assignBackends` needs. Subagent rows report the
+   * ROOT session id, because marks carry the main session's id.
+   */
+  getBackendStampRows(rootSessionId: string): Array<{
+    uuid: string; sessionId: string; timestamp: number | null; isTurnStart: boolean; isSubagent: boolean;
+    backend: string | null;
+  }> {
+    const rows = this.db
+      .prepare(
+        `WITH RECURSIVE tree(session_id, depth) AS (
+           SELECT ?, 0
+           UNION
+           SELECT s.session_id, tree.depth + 1 FROM sessions s
+             JOIN tree ON s.parent_session_id = tree.session_id
+           WHERE tree.depth < 16
+         )
+         SELECT m.uuid, m.timestamp, m.is_turn_start, tree.depth > 0 AS is_sub, m.backend
+           FROM messages m JOIN tree ON m.session_id = tree.session_id`,
+      )
+      .all(rootSessionId) as Array<{
+        uuid: string; timestamp: number | null; is_turn_start: number; is_sub: number; backend: string | null;
+      }>;
+    return rows.map((r) => ({
+      uuid: r.uuid,
+      sessionId: rootSessionId,
+      timestamp: r.timestamp,
+      isTurnStart: r.is_turn_start === 1,
+      isSubagent: r.is_sub === 1,
+      backend: r.backend,
+    }));
+  }
+
+  /** Set `messages.backend` per uuid; returns the number of rows that changed. */
+  applyBackendStamps(stamps: ReadonlyArray<{ uuid: string; backend: string | null }>): number {
+    if (stamps.length === 0) return 0;
+    const stmt = this.db.prepare("UPDATE messages SET backend = ? WHERE uuid = ? AND backend IS NOT ?");
+    let changed = 0;
+    for (const s of stamps) changed += Number(stmt.run(s.backend, s.uuid, s.backend).changes);
+    return changed;
   }
 
   /** Row count of `api_requests` (V28) — repair summaries and diagnostics. */
@@ -2648,6 +2891,46 @@ export class Store {
     const stmt = this.db.prepare(sql);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return (stmt.all as (...args: any[]) => unknown[])(...f.params) as PlaceholderTotalRow[];
+  }
+
+  /**
+   * Per-(backend, model) totals for a filtered window (schema V29/V30).
+   *
+   * `backend` is the stamp: a label, `'default'` (login backend), or NULL (not
+   * assessed / unmarked). Measured usage and `row_count` come from the
+   * usage-carrying row of each response (`usage_counted = 1`), exactly as the
+   * headline counts them; the ESTIMATE columns are summed over every row,
+   * because the parser puts each content block's characters on its own row.
+   * The cost dimensions mirror `getPlaceholderOutputTotals` so a group prices
+   * like the headline.
+   */
+  getBackendTotals(filters: MessageFilter = {}): BackendTotalRow[] {
+    const f = this.buildMessageFilter(filters);
+    const counted = (col: string) => `SUM(CASE WHEN m.usage_counted = 1 THEN m.${col} ELSE 0 END)`;
+    const sql = `
+      SELECT
+        m.backend AS backend,
+        m.model AS model,
+        ${lcSql("m")} AS long_context,
+        ${usGeoSql("m")} AS us_geo,
+        ${speedClassSql("m")} AS speed_class,
+        SUM(CASE WHEN m.usage_counted = 1 THEN 1 ELSE 0 END) AS row_count,
+        SUM(m.is_turn_start) AS turns,
+        ${counted("input_tokens")} AS input_tokens,
+        ${counted("output_tokens")} AS output_tokens,
+        ${counted("cache_read_tokens")} AS cache_read_tokens,
+        ${counted("cache_creation_tokens")} AS cache_creation_tokens,
+        ${counted("ephemeral_5m_cache_tokens")} AS ephemeral_5m_cache_tokens,
+        ${counted("ephemeral_1h_cache_tokens")} AS ephemeral_1h_cache_tokens,
+        COALESCE(SUM(m.est_input_tokens), 0) AS est_input_tokens,
+        COALESCE(SUM(m.est_output_tokens), 0) AS est_output_tokens
+      FROM messages m
+      WHERE ${this.messageWhereExists(f)}
+      GROUP BY m.backend, m.model, long_context, us_geo, speed_class
+    `;
+    const stmt = this.db.prepare(sql);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (stmt.all as (...args: any[]) => unknown[])(...f.params) as BackendTotalRow[];
   }
 
   // ─── Stop reason distribution ──────────────────────────────────────────────
@@ -4826,6 +5109,44 @@ export class Store {
     return { dbSize, sessionCount, messageCount, quarantineCount, lastCollected: lastRow.t };
   }
 
+  /**
+   * Backend-marks health over ALL history (schema V29). Counts only.
+   *
+   * - `marksStored`: prompts recorded in `backend_marks` (sum of `n`).
+   * - `turns`: prompt turns by stamp — login backend, another backend, or
+   *   unmarked (a session WITH marks whose turn got none: a hook failed).
+   * - `unassessedZeroUsageResponses`: responses with no stamp that look like a
+   *   non-login backend's (all-zero usage, no request id, a real model). Above
+   *   zero means turns went to a backend whose hook is not logging marks.
+   */
+  getBackendHealth(): BackendHealth {
+    const one = <T>(sql: string): T => this.db.prepare(sql).get() as T;
+    const marks = one<{ n: number | null; s: number; last: number | null }>(
+      "SELECT SUM(n) AS n, COUNT(DISTINCT session_id) AS s, MAX(timestamp) AS last FROM backend_marks",
+    );
+    const turns = this.db.prepare(`
+      SELECT
+        SUM(CASE WHEN backend = 'default' THEN 1 ELSE 0 END) AS login,
+        SUM(CASE WHEN backend IS NOT NULL AND backend <> 'default' THEN 1 ELSE 0 END) AS other,
+        SUM(CASE WHEN backend IS NULL
+                  AND session_id IN (SELECT DISTINCT session_id FROM backend_marks) THEN 1 ELSE 0 END) AS unmarked
+      FROM messages WHERE is_turn_start = 1
+    `).get() as { login: number | null; other: number | null; unmarked: number | null };
+    const zero = one<{ c: number }>(`
+      SELECT COUNT(*) AS c FROM messages
+      WHERE usage_counted = 1 AND backend IS NULL AND request_ref IS NULL AND message_id IS NOT NULL
+        AND model IS NOT NULL AND model <> '<synthetic>'
+        AND input_tokens = 0 AND output_tokens = 0 AND cache_read_tokens = 0 AND cache_creation_tokens = 0
+    `);
+    return {
+      marksStored: marks.n ?? 0,
+      sessionsWithMarks: marks.s,
+      lastMarkAt: marks.last,
+      turns: { login: turns.login ?? 0, other: turns.other ?? 0, unmarked: turns.unmarked ?? 0 },
+      unassessedZeroUsageResponses: zero.c,
+    };
+  }
+
   // ─── Spending report ────────────────────────────────────────────────────────
 
   getSpendingReport(filters: {
@@ -5465,6 +5786,27 @@ export interface MessageTotalRow {
   ephemeral_1h_cache_tokens: number;
 }
 
+/** One (backend, model, pricing-dimension) group of `getBackendTotals`. */
+export interface BackendTotalRow {
+  backend: string | null;
+  model: string | null;
+  long_context: number;
+  us_geo: number;
+  speed_class: string | null;
+  /** Usage-carrying rows (responses). */
+  row_count: number;
+  /** Rows that answer a real user prompt. */
+  turns: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_creation_tokens: number;
+  ephemeral_5m_cache_tokens: number;
+  ephemeral_1h_cache_tokens: number;
+  est_input_tokens: number;
+  est_output_tokens: number;
+}
+
 /** One (model, flagged, long-context tier) group of `getPlaceholderOutputTotals`. */
 export interface PlaceholderTotalRow {
   model: string | null;
@@ -5752,6 +6094,15 @@ export interface EnergyAggregates {
   totalMessages: number;
   /** MIN(timestamp) over in-period messages, NULLs ignored (for "all time" period start). */
   minTimestamp: number | null;
+}
+
+/** See `Store.getBackendHealth`. */
+export interface BackendHealth {
+  marksStored: number;
+  sessionsWithMarks: number;
+  lastMarkAt: number | null;
+  turns: { login: number; other: number; unmarked: number };
+  unassessedZeroUsageResponses: number;
 }
 
 export interface StatusInfo {

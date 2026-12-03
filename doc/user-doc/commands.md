@@ -660,6 +660,25 @@ optional `scope` (`org` \| `team` \| `self`).
 | `mode` | Inferred per-account | `plan` speaks in equivalent-API-value against a flat monthly fee; `metered` speaks in actual metered dollars and supports reconciliation. Unset, the vocabulary is inferred from each account's detected subscription/billing evidence (or `mixed` when in-scope accounts disagree) — see the dashboard's Insights tab caveat when that happens. |
 | `rates` | Built-in first-party table | Without partner (Bedrock/Vertex) rate overrides, partner-account usage prices at first-party rates and every such figure is flagged as an estimate. |
 
+### `backends`
+
+Per-backend currency, model aliases and rates, used to price the usage
+estimate of turns that went to a backend other than your login. See
+[backends.md](backends.md) for the hooks that record which backend a turn used.
+
+```json
+{ "backends": { "gateway": { "currency": "USD", "modelAliases": { "gateway-fable": "claude-fable-5-2" }, "rates": { "claude-fable-5-2": { "inputPerMillion": 8, "outputPerMillion": 40, "cacheReadPerMillion": 0.8, "cacheWritePerMillion": 10 } } } } }
+```
+
+| Key | Default | Meaning when absent |
+|---|---|---|
+| `currency` | `USD` | The estimate is reported in USD. |
+| `modelAliases` | none | Model ids are priced as written. |
+| `rates` | First-party list rates | The estimate uses list rates in USD and is labelled `list-fallback`. |
+
+A label must match the marks-file label rule (lower-case letters, digits and
+`-`, at most 32 characters) and may not be `default`.
+
 ### `reconciliation`
 
 ```json
@@ -1728,6 +1747,26 @@ Backup written to ~/.claude-stats/stats.db.pre-repair-agent-attribution-17865500
 
 Sessions whose transcript Claude Code has already deleted stay unrecorded and
 show as "(unrecorded)" in [`agents`](#agents).
+
+### `repair backends`
+
+Re-read the whole backend-marks file (`~/.claude-stats/backend-marks.jsonl`)
+and restamp every session that has marks or stamps. `collect` stamps only the
+sessions it touches; use this after an upgrade or if stamps look wrong. See
+[backends.md](backends.md).
+
+```
+claude-stats repair backends [--dry-run]
+```
+
+| Option | Description |
+|---|---|
+| `--dry-run` | Read the file into memory and report the counts a real run would produce, without writing |
+
+It changes only the backend stamps and the stored marks, so it needs no lock
+or backup. A missing marks file keeps the stored marks and restamps from them.
+Sessions with stamps but no marks go back to *not assessed*. The output is
+counts only.
 
 ### `repair request-records`
 

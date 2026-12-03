@@ -18,6 +18,7 @@ import { readClaudeAccount } from "../account.js";
 import { writeObservation } from "../attribution/observer.js";
 import { buildCliIntervals } from "../attribution/intervals.js";
 import { assignAccounts } from "../attribution/assign.js";
+import { ingestBackendMarks, stampBackends } from "../backend/index.js";
 import type { ExternalAccountInfo } from "../attribution/assign.js";
 import { collectLiveSessionPins } from "../attribution/anchors.js";
 import { resolveOwner } from "../attribution/ownership.js";
@@ -87,6 +88,12 @@ export interface CollectResult {
    * session exists; nothing is silently lost. Printed by `collect --verbose`.
    */
   apiRequestRowsDropped: number;
+  /** Backend marks read from the marks file this run (V29). */
+  backendMarksRead: number;
+  /** Marks-file lines that failed validation this run. Printed by `collect --verbose`. */
+  backendMarksRejected: number;
+  /** Message rows whose `backend` stamp changed this run. */
+  messagesBackendStamped: number;
   schemaChanges: string[];
 }
 
@@ -109,6 +116,9 @@ export async function collect(
     apiRequestHeadMisses: 0,
     apiRequestsRead: 0,
     apiRequestRowsDropped: 0,
+    backendMarksRead: 0,
+    backendMarksRejected: 0,
+    messagesBackendStamped: 0,
     schemaChanges: [],
   };
 
@@ -502,6 +512,31 @@ export async function collect(
         result.ownerOverrides = store.applyOwnerOverride(ownerOverrideMap, now);
       }
     }
+  }
+
+  // Backend stamping (V29): read new marks, then restamp every top-level
+  // session that gained marks or messages this run — but only sessions that
+  // have marks or earlier stamps, so a collect over history with no marks
+  // file costs two DISTINCT queries and nothing more. A replaced marks file
+  // restamps every marked session.
+  const marks = ingestBackendMarks(store, { now });
+  result.backendMarksRead = marks.read;
+  result.backendMarksRejected = marks.rejected;
+  {
+    const relevant = new Set<string>([...store.sessionIdsWithBackendMarks(), ...store.sessionIdsWithBackendStamps()]);
+    if (relevant.size > 0) {
+      const candidates = new Set<string>(marks.reset ? relevant : marks.sessionIds);
+      for (const id of upsertedSessionIds) {
+        const root = store.rootSessionId(id);
+        if (relevant.has(root)) candidates.add(root);
+      }
+      if (candidates.size > 0) result.messagesBackendStamped = stampBackends(store, candidates).messagesChanged;
+    }
+  }
+  if (opts.verbose && result.backendMarksRejected > 0) {
+    console.log(
+      `[warning] ${result.backendMarksRejected} line(s) in the backend-marks file failed validation and were ignored`
+    );
   }
 
   // Schema check: sample stored sessions per version

@@ -31,6 +31,11 @@
  *         `request_records_backfill = v28`; --force re-runs anyway. Auto-backup
  *         (0600), shared advisory lock; --dry-run = counts only, no write.
  *
+ *   repair backends [--dry-run]
+ *       — rebuild `backend_marks` from the backend-marks file and restamp
+ *         `messages.backend` for every session with marks or stamps (V29).
+ *         Touches only those columns/tables; --dry-run = counts only.
+ *
  * Thin command layer (cli/** is excluded from coverage — keep logic in
  * covered modules): parse args → call the covered repair function and print.
  *
@@ -43,6 +48,7 @@ import { reextractTicketLinks } from "../repair/ticket-links.js";
 import { repairDedupe, RepairLockHeldError } from "../repair/dedupe.js";
 import { repairAgentAttribution } from "../repair/agentAttribution.js";
 import { repairRequestRecords } from "../repair/requestRecords.js";
+import { repairBackends } from "../repair/backends.js";
 import { loadConfig, ticketProjectKeys } from "../config.js";
 import { t } from "../i18n.js";
 import { formatTokens } from "../reporter/index.js";
@@ -92,6 +98,35 @@ export function registerRepairCommands(program: Command): void {
     .action(async (opts: { dryRun?: boolean; force?: boolean }) => {
       await runRepairRequestRecords(opts.dryRun ?? false, opts.force ?? false);
     });
+
+  repair
+    .command("backends")
+    .description(t("cli:repair.backends.description"))
+    .option("--dry-run", t("cli:repair.backends.dryRunOption"))
+    .action((opts: { dryRun?: boolean }) => {
+      runRepairBackends(opts.dryRun ?? false);
+    });
+}
+
+function runRepairBackends(dryRun: boolean): void {
+  const store = new Store();
+  try {
+    const s = repairBackends(store, { dryRun });
+    console.log(t(dryRun ? "cli:repair.backends.dryRunHeader" : "cli:repair.backends.doneHeader"));
+    if (!s.filePresent) console.log(t("cli:repair.backends.noFile"));
+    // Counts only — never session ids or labels.
+    console.log(
+      t(dryRun ? "cli:repair.backends.dryRunSummary" : "cli:repair.backends.summary", {
+        marks: s.marksRead,
+        rejected: s.marksRejected,
+        sessions: s.sessions,
+        messages: s.messagesChanged,
+      }),
+    );
+    console.log(t("cli:repair.backends.turns", { marked: s.markedTurns, default: s.defaultTurns, unmarked: s.unmarkedTurns }));
+  } finally {
+    store.close();
+  }
 }
 
 async function runRepairRequestRecords(dryRun: boolean, force: boolean): Promise<void> {

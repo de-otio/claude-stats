@@ -38,6 +38,14 @@
       "types": "./dist/parser/apiRequest.d.ts",
       "default": "./dist/parser/apiRequest.js"
     },
+    "./parser/backendMarks": {
+      "types": "./dist/parser/backendMarks.d.ts",
+      "default": "./dist/parser/backendMarks.js"
+    },
+    "./backend": {
+      "types": "./dist/backend.d.ts",
+      "default": "./dist/backend.js"
+    },
     "./parser/telemetry": {
       "types": "./dist/parser/telemetry.d.ts",
       "default": "./dist/parser/telemetry.js"

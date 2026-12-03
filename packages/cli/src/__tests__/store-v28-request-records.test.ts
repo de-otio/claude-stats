@@ -102,7 +102,7 @@ describe("Store — V28 api_requests", () => {
   });
 
   it("stores exactly the five §3 columns, nothing else (decision 7)", () => {
-    expect(SCHEMA_VERSION).toBe(28);
+    expect(SCHEMA_VERSION).toBe(30);
     const cols = raw(dbPath, "PRAGMA table_info(api_requests)").map((c) => c["name"]);
     expect(cols).toEqual(["request_id", "session_id", "agent_id", "timestamp", "shape_hash"]);
     // No cc_version / query_source_* / requested_ttl — the shrunk stored list.
@@ -292,7 +292,7 @@ describe("Store — migration V27 → V28 (E1 §8.10)", () => {
     const store = new Store(dbPath);
     try {
       // Version stamped forward.
-      expect(rawOne(dbPath, "SELECT value FROM metadata WHERE key = 'schema_version'")["value"]).toBe("28");
+      expect(rawOne(dbPath, "SELECT value FROM metadata WHERE key = 'schema_version'")["value"]).toBe("30");
       // The messages table: same rows, same sums, request_ref NULL on every old row.
       const messagesAfter = raw(dbPath, "SELECT * FROM messages ORDER BY uuid");
       expect(messagesAfter).toHaveLength(messagesBefore.length);
@@ -354,7 +354,7 @@ describe("Store — migration V27 → V28 (E1 §8.10)", () => {
     db.close();
     const store = new Store(dbPath);
     try {
-      expect(rawOne(dbPath, "SELECT value FROM metadata WHERE key = 'schema_version'")["value"]).toBe("28");
+      expect(rawOne(dbPath, "SELECT value FROM metadata WHERE key = 'schema_version'")["value"]).toBe("30");
       expect(raw(dbPath, "PRAGMA table_info(messages)").filter((c) => c["name"] === "request_ref")).toHaveLength(1);
       expect(raw(dbPath, "SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'api_requests'")[0]!["n"]).toBe(1);
     } finally {
@@ -371,7 +371,7 @@ describe("Store — migration V27 → V28 (E1 §8.10)", () => {
       a.upsertApiRequests("sess-v28", [REQ]);
       expect(b.countApiRequests()).toBe(1);
       expect(raw(dbPath, "PRAGMA table_info(messages)").filter((c) => c["name"] === "request_ref")).toHaveLength(1);
-      expect(rawOne(dbPath, "SELECT value FROM metadata WHERE key = 'schema_version'")["value"]).toBe("28");
+      expect(rawOne(dbPath, "SELECT value FROM metadata WHERE key = 'schema_version'")["value"]).toBe("30");
     } finally {
       a.close();
       b.close();
@@ -398,7 +398,7 @@ describe("Store — migration V27 → V28 (E1 §8.10)", () => {
     const store = new Store(dbPath);
     store.close();
     expect(raw(dbPath, "PRAGMA table_info(messages)").map((c) => c["name"])).toContain("request_ref");
-    expect(rawOne(dbPath, "SELECT value FROM metadata WHERE key = 'schema_version'")["value"]).toBe("28");
+    expect(rawOne(dbPath, "SELECT value FROM metadata WHERE key = 'schema_version'")["value"]).toBe("30");
   });
 
   it("L3-review: a partial fixture without sessions/messages still gets api_requests, so upsertApiRequests is safe", () => {
@@ -418,7 +418,7 @@ describe("Store — migration V27 → V28 (E1 §8.10)", () => {
   it("a fresh store is created directly at V28 with the full shape", () => {
     const store = new Store(dbPath);
     try {
-      expect(rawOne(dbPath, "SELECT value FROM metadata WHERE key = 'schema_version'")["value"]).toBe("28");
+      expect(rawOne(dbPath, "SELECT value FROM metadata WHERE key = 'schema_version'")["value"]).toBe("30");
       expect(raw(dbPath, "PRAGMA table_info(api_requests)").map((c) => c["name"]))
         .toEqual(["request_id", "session_id", "agent_id", "timestamp", "shape_hash"]);
       expect(raw(dbPath, "PRAGMA table_info(messages)").map((c) => c["name"])).toContain("request_ref");

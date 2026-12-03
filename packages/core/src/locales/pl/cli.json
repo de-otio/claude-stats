@@ -331,7 +331,12 @@
     "fastModeUnpriced": "W tej sumie liczba żądań w trybie fast: {{count}} jest wyceniona według stawki standardowej; ich faktyczny koszt rozliczeniowy jest wyższy.",
     "costPerTaskByModelEffort": "Według modelu i wysiłku",
     "costPerTaskNoEffort": "brak wysiłku",
-    "costPerTaskEffortCoverage": "Udział wydatków z oznaczonym wysiłkiem: {{share}} (wiersze „brak wysiłku\" to reszta)"
+    "costPerTaskEffortCoverage": "Udział wydatków z oznaczonym wysiłkiem: {{share}} (wiersze „brak wysiłku\" to reszta)",
+    "labelBackend": "Backend",
+    "backendEstimate": "{{backend}}: tury: {{turns}}, szacunkowo co najmniej {{cost}} ({{basis}}; nie wliczono w powyższy koszt)",
+    "backendRateConfigured": "skonfigurowane stawki",
+    "backendRateListFallback": "stawki cennikowe, brak skonfigurowanej stawki",
+    "backendRateUnpriced": "niektóre modele bez wyceny"
   },
   "status": {
     "databaseSize": "Rozmiar bazy danych",
@@ -343,7 +348,10 @@
     "never": "nigdy",
     "costBasis": "Podstawa kosztów",
     "costBasisDetail": "{{perResponse}} wierszy per-response, {{preDedupe}} wierszy pre-dedupe",
-    "costBasisClean": "każdy zliczony wiersz jest per-response"
+    "costBasisClean": "każdy zliczony wiersz jest per-response",
+    "backends": "Backendy",
+    "backendsDetail": "logowanie: {{login}}, inny backend: {{other}}, tury bez oznaczenia: {{unmarked}}",
+    "backendsUnassessed": "Odpowiedzi z zerowym użyciem i bez oznaczenia backendu: {{count}}; hook backendu może nie zapisywać oznaczeń"
   },
   "config": {
     "noConfig": "(brak ustawionej konfiguracji)",
@@ -452,6 +460,16 @@
       "dryRunSummary": "Plików transkryptów do ponownej analizy: {{files}}, wierszy api-request do odczytania: {{lines}}.",
       "parseErrors": "⚠  Błędy analizy zgłoszone podczas ponownej analizy: {{count}}.",
       "lockHeld": "Trwa inna naprawa (pid {{pid}}, rozpoczęta {{started}}). Poczekaj na jej zakończenie lub usuń wiersz metadanych repair_dedupe_lock, jeśli ten proces już nie istnieje."
+    },
+    "backends": {
+      "description": "Odbuduj znaczniki backendu z pliku znaczników i ponownie oznacz, który backend obsłużył każdą wiadomość, dla każdej sesji mającej znaczniki lub oznaczenia.",
+      "dryRunOption": "Pokaż, ile sesji i wiadomości zostałoby zmienionych, bez zapisywania czegokolwiek.",
+      "dryRunHeader": "Ponowne oznaczanie backendów (przebieg próbny) — nie zapisano zmian:",
+      "doneHeader": "Ponowne oznaczanie backendów zakończone:",
+      "noFile": "Nie znaleziono pliku znaczników backendu; ponownie oznaczono na podstawie już zapisanych znaczników.",
+      "summary": "Odczytane znaczniki: {{marks}} (odrzucone wiersze: {{rejected}}); ponownie oznaczone sesje: {{sessions}}, zmienione wiadomości: {{messages}}.",
+      "dryRunSummary": "Odczytane znaczniki: {{marks}} (odrzucone wiersze: {{rejected}}); sesje do ponownego oznaczenia: {{sessions}}, wiadomości do zmiany: {{messages}}.",
+      "turns": "Tury: na innym backendzie: {{marked}}, na backendzie logowania: {{default}}, bez znacznika: {{unmarked}}."
     }
   },
   "archive": {

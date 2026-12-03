@@ -327,7 +327,12 @@
     "fastModeUnpriced": "此总计中有 {{count}} 个快速模式请求按标准费率计价;其实际计费成本更高。",
     "costPerTaskByModelEffort": "按模型和强度",
     "costPerTaskNoEffort": "无强度",
-    "costPerTaskEffortCoverage": "带强度标记的支出占比:{{share}}(“无强度”行为其余部分)"
+    "costPerTaskEffortCoverage": "带强度标记的支出占比:{{share}}(“无强度”行为其余部分)",
+    "labelBackend": "后端",
+    "backendEstimate": "{{backend}}：{{turns}} 轮，估计至少 {{cost}}（{{basis}}；未计入上述费用）",
+    "backendRateConfigured": "已配置费率",
+    "backendRateListFallback": "标价费率，未配置费率",
+    "backendRateUnpriced": "部分模型未定价"
   },
   "status": {
     "databaseSize": "数据库大小",
@@ -339,7 +344,10 @@
     "never": "从未",
     "costBasis": "成本基准",
     "costBasisDetail": "{{perResponse}} 行按响应计数，{{preDedupe}} 行为去重前计数",
-    "costBasisClean": "所有计入的行均为按响应计数"
+    "costBasisClean": "所有计入的行均为按响应计数",
+    "backends": "后端",
+    "backendsDetail": "登录 {{login}} 轮，其他后端 {{other}} 轮，未标记 {{unmarked}} 轮",
+    "backendsUnassessed": "{{count}} 个响应的用量为零且没有后端标记：某个后端的 hook 可能未记录标记"
   },
   "config": {
     "noConfig": "（未设置任何配置）",
@@ -446,6 +454,16 @@
       "dryRunSummary": "将重新解析 {{files}} 个转录文件,读取 {{lines}} 行 api-request。",
       "parseErrors": "⚠  重新解析期间报告了 {{count}} 个解析错误。",
       "lockHeld": "另一个修复正在运行(pid {{pid}},启动于 {{started}})。请等待其完成;如果该进程已不存在,请删除 repair_dedupe_lock 元数据行。"
+    },
+    "backends": {
+      "description": "根据标记文件重建后端标记，并为每个含有标记或标注的 session 重新标注每条消息由哪个后端处理。",
+      "dryRunOption": "仅报告将有多少 session 和消息发生变更，不写入任何内容。",
+      "dryRunHeader": "后端重新标注（试运行）— 未写入任何更改：",
+      "doneHeader": "后端重新标注完成：",
+      "noFile": "未找到后端标记文件；已根据已存储的标记重新标注。",
+      "summary": "已读取 {{marks}} 个标记（拒绝 {{rejected}} 行）；已重新标注 {{sessions}} 个 session，更改了 {{messages}} 条消息。",
+      "dryRunSummary": "已读取 {{marks}} 个标记（拒绝 {{rejected}} 行）；将重新标注 {{sessions}} 个 session，将更改 {{messages}} 条消息。",
+      "turns": "轮次：{{marked}} 个在其他后端，{{default}} 个在登录后端，{{unmarked}} 个无标记。"
     }
   },
   "archive": {

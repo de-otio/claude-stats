@@ -10,6 +10,7 @@ import {
   type ModelEffortBreakdown,
 } from "./effort-breakdown.js";
 import { placeholderOutputShareFor, type PlaceholderOutputShare } from "./placeholder-share.js";
+import { backendBreakdownFor, type BackendBreakdown } from "./backend-breakdown.js";
 import type { ReportOptions } from "../reporter/index.js";
 import { periodRange } from "../reporter/index.js";
 import {
@@ -141,6 +142,12 @@ export interface DashboardSummary {
    * Optional for the same fixture reason as `costBasis`.
    */
   placeholderOutputShare?: PlaceholderOutputShare | null;
+  /**
+   * The window split by backend (schema V29 stamps), with a lower-bound usage
+   * estimate for non-login backends. `null` when no row in the window carries
+   * a stamp. A disclosure: the estimate is NOT part of any total.
+   */
+  byBackend?: BackendBreakdown | null;
   /**
    * Fast-mode disclosure for a total priced from the hourly rollup (an
    * unbounded period). The rollup has no `speed` key, so it prices every
@@ -1102,6 +1109,7 @@ export function buildDashboard(store: Store, opts: ReportOptions): DashboardData
   const costBasis = costBasisFor(store, msgFilter);
   // R1 disclosure — its own raw read over the same window; never feeds a total.
   const placeholderOutputShare = placeholderOutputShareFor(store, msgFilter);
+  const byBackend = backendBreakdownFor(store, msgFilter, opts.backends);
   // Fast-mode disclosure: non-null only when `messageTotals` came from the rollup.
   const fastModeUnpriced = store.getFastModeUnpriced(msgFilter);
 
@@ -1737,6 +1745,7 @@ export function buildDashboard(store: Store, opts: ReportOptions): DashboardData
       costBasis,
       unpricedModels,
       placeholderOutputShare,
+      byBackend,
       fastModeUnpriced,
       totalDurationMs,
       planFee,

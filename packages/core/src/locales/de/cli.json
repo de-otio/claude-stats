@@ -327,7 +327,12 @@
     "fastModeUnpriced": "{{count}} Fast-Mode-Anfragen sind in dieser Summe mit dem Standardtarif berechnet; die tatsächlich abgerechneten Kosten sind höher.",
     "costPerTaskByModelEffort": "Nach Modell und Aufwand",
     "costPerTaskNoEffort": "kein Aufwand",
-    "costPerTaskEffortCoverage": "Anteil der Ausgaben mit Aufwandsangabe: {{share}} (die Zeilen „kein Aufwand“ sind der Rest)"
+    "costPerTaskEffortCoverage": "Anteil der Ausgaben mit Aufwandsangabe: {{share}} (die Zeilen „kein Aufwand“ sind der Rest)",
+    "labelBackend": "Backend",
+    "backendEstimate": "{{backend}}: {{turns}} Turns, geschätzt mindestens {{cost}} ({{basis}}; nicht in den obigen Kosten enthalten)",
+    "backendRateConfigured": "konfigurierte Tarife",
+    "backendRateListFallback": "Listenpreise, kein Tarif konfiguriert",
+    "backendRateUnpriced": "einige Modelle ohne Preis"
   },
   "status": {
     "databaseSize": "Datenbankgröße",
@@ -339,7 +344,10 @@
     "never": "nie",
     "costBasis": "Kostenbasis",
     "costBasisDetail": "{{perResponse}} Zeilen per-response, {{preDedupe}} Zeilen pre-dedupe",
-    "costBasisClean": "jede gezählte Zeile ist per-response"
+    "costBasisClean": "jede gezählte Zeile ist per-response",
+    "backends": "Backends",
+    "backendsDetail": "{{login}} Login, {{other}} anderes Backend, {{unmarked}} nicht markierte Turns",
+    "backendsUnassessed": "{{count}} Antworten ohne Nutzung und ohne Backend-Markierung: Der Hook eines Backends protokolliert möglicherweise keine Markierungen"
   },
   "config": {
     "noConfig": "(keine Konfiguration gesetzt)",
@@ -446,6 +454,16 @@
       "dryRunSummary": "{{files}} Transkriptdateien würden erneut analysiert, {{lines}} api-request-Zeilen würden gelesen.",
       "parseErrors": "⚠  {{count}} Parse-Fehler während der erneuten Analyse gemeldet.",
       "lockHeld": "Eine andere Reparatur läuft (pid {{pid}}, gestartet {{started}}). Warten Sie, bis sie abgeschlossen ist, oder löschen Sie die Metadatenzeile repair_dedupe_lock, falls dieser Prozess nicht mehr existiert."
+    },
+    "backends": {
+      "description": "Baut die Backend-Markierungen aus der Markierungsdatei neu auf und weist für jede Session mit Markierungen oder Zuordnungen erneut zu, welches Backend jede Nachricht verarbeitet hat.",
+      "dryRunOption": "Meldet, wie viele Sessions und Nachrichten sich ändern würden, ohne etwas zu schreiben.",
+      "dryRunHeader": "Backend-Neuzuordnung (Probelauf) – keine Änderungen geschrieben:",
+      "doneHeader": "Backend-Neuzuordnung abgeschlossen:",
+      "noFile": "Keine Backend-Markierungsdatei gefunden; Neuzuordnung anhand der bereits gespeicherten Markierungen.",
+      "summary": "{{marks}} Markierungen gelesen ({{rejected}} Zeilen abgelehnt); {{sessions}} Sessions neu zugeordnet, {{messages}} Nachrichten geändert.",
+      "dryRunSummary": "{{marks}} Markierungen gelesen ({{rejected}} Zeilen abgelehnt); {{sessions}} Sessions würden neu zugeordnet, {{messages}} Nachrichten würden sich ändern.",
+      "turns": "Turns: {{marked}} auf einem anderen Backend, {{default}} auf dem Login-Backend, {{unmarked}} ohne Markierung."
     }
   },
   "archive": {

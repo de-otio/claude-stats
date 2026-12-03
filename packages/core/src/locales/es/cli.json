@@ -329,7 +329,12 @@
     "fastModeUnpriced": "{{count}} solicitudes en modo rápido se valoran a la tarifa estándar en este total; su costo facturado es mayor.",
     "costPerTaskByModelEffort": "Por modelo y esfuerzo",
     "costPerTaskNoEffort": "sin esfuerzo",
-    "costPerTaskEffortCoverage": "Proporción del gasto con esfuerzo etiquetado: {{share}} (las filas \"sin esfuerzo\" son el resto)"
+    "costPerTaskEffortCoverage": "Proporción del gasto con esfuerzo etiquetado: {{share}} (las filas \"sin esfuerzo\" son el resto)",
+    "labelBackend": "Backend",
+    "backendEstimate": "{{backend}}: {{turns}} turnos, estimado en al menos {{cost}} ({{basis}}; no incluido en el coste anterior)",
+    "backendRateConfigured": "tarifas configuradas",
+    "backendRateListFallback": "tarifas de lista, sin tarifa configurada",
+    "backendRateUnpriced": "algunos modelos sin precio"
   },
   "status": {
     "databaseSize": "Tamaño de la base de datos",
@@ -341,7 +346,10 @@
     "never": "nunca",
     "costBasis": "Base de coste",
     "costBasisDetail": "{{perResponse}} filas por respuesta, {{preDedupe}} filas pre-dedupe",
-    "costBasisClean": "todas las filas contadas son por respuesta"
+    "costBasisClean": "todas las filas contadas son por respuesta",
+    "backends": "Backends",
+    "backendsDetail": "{{login}} con inicio de sesión, {{other}} con otro backend, {{unmarked}} turnos sin marcar",
+    "backendsUnassessed": "{{count}} respuestas con uso cero y sin marca de backend: puede que el hook de un backend no esté registrando marcas"
   },
   "config": {
     "noConfig": "(sin configuración establecida)",
@@ -449,6 +457,16 @@
       "dryRunSummary": "Se reanalizarían {{files}} archivos de transcripción y se leerían {{lines}} líneas de api-request.",
       "parseErrors": "⚠  Se notificaron {{count}} errores de análisis durante el reanálisis.",
       "lockHeld": "Hay otra reparación en curso (pid {{pid}}, iniciada {{started}}). Espere a que termine o elimine la fila de metadatos repair_dedupe_lock si ese proceso ya no existe."
+    },
+    "backends": {
+      "description": "Reconstruye las marcas de backend a partir del archivo de marcas y vuelve a asignar qué backend atendió cada mensaje, en cada sesión que tenga marcas o asignaciones.",
+      "dryRunOption": "Indica cuántas sesiones y mensajes cambiarían sin escribir nada.",
+      "dryRunHeader": "Reasignación de backend (simulación): no se escribieron cambios:",
+      "doneHeader": "Reasignación de backend completada:",
+      "noFile": "No se encontró ningún archivo de marcas de backend; se reasignó a partir de las marcas ya almacenadas.",
+      "summary": "{{marks}} marcas leídas ({{rejected}} líneas rechazadas); {{sessions}} sesiones reasignadas, {{messages}} mensajes modificados.",
+      "dryRunSummary": "{{marks}} marcas leídas ({{rejected}} líneas rechazadas); se reasignarían {{sessions}} sesiones y cambiarían {{messages}} mensajes.",
+      "turns": "Turnos: {{marked}} en otro backend, {{default}} en el backend de inicio de sesión, {{unmarked}} sin marca."
     }
   },
   "archive": {

@@ -327,7 +327,12 @@
     "ticketAmbiguousNote": "{{count}} session(s) ambiguous (linked to more than one ticket).",
     "confidenceHigh": "high confidence",
     "confidenceMedium": "medium confidence",
-    "confidenceLow": "low confidence"
+    "confidenceLow": "low confidence",
+    "labelBackend": "Backend",
+    "backendEstimate": "{{backend}}: {{turns}} turns, estimated at least {{cost}} ({{basis}}; not in the cost above)",
+    "backendRateConfigured": "configured rates",
+    "backendRateListFallback": "list rates, no configured rate",
+    "backendRateUnpriced": "some models unpriced"
   },
   "status": {
     "databaseSize": "Database size",
@@ -339,7 +344,10 @@
     "never": "never",
     "costBasis": "Cost basis",
     "costBasisDetail": "{{perResponse}} rows per-response, {{preDedupe}} rows pre-dedupe",
-    "costBasisClean": "every counted row is per-response"
+    "costBasisClean": "every counted row is per-response",
+    "backends": "Backends",
+    "backendsDetail": "{{login}} login, {{other}} other backend, {{unmarked}} unmarked turns",
+    "backendsUnassessed": "{{count}} responses with zero usage and no backend mark: a backend's hook may not be logging marks"
   },
   "config": {
     "noConfig": "(no configuration set)",
@@ -447,6 +455,16 @@
       "dryRunSummary": "{{files}} transcript files would be re-parsed, {{lines}} api-request lines would be read.",
       "parseErrors": "⚠  {{count}} parse errors reported during the re-parse.",
       "lockHeld": "Another repair is running (pid {{pid}}, started {{started}}). Wait for it to finish, or delete the repair_dedupe_lock metadata row if that process is gone."
+    },
+    "backends": {
+      "description": "Rebuild the backend marks from the marks file and restamp which backend served each message, for every session that has marks or stamps.",
+      "dryRunOption": "Report how many sessions and messages would change without writing anything.",
+      "dryRunHeader": "Backend restamp (dry run) — no changes written:",
+      "doneHeader": "Backend restamp complete:",
+      "noFile": "No backend-marks file found; restamped from the marks already stored.",
+      "summary": "{{marks}} marks read ({{rejected}} lines rejected); {{sessions}} sessions restamped, {{messages}} messages changed.",
+      "dryRunSummary": "{{marks}} marks read ({{rejected}} lines rejected); {{sessions}} sessions would be restamped, {{messages}} messages would change.",
+      "turns": "Turns: {{marked}} on another backend, {{default}} on the login backend, {{unmarked}} without a mark."
     }
   },
   "errors": {

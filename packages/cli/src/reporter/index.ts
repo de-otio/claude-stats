@@ -3,7 +3,8 @@
  * Timestamps are stored as UTC; timezone conversion happens here at report time.
  * See doc/analysis/02-collection-strategy.md — Timezone Handling.
  */
-import { foldTotalsByModel, groupCostOpts, rowCostOpts, type Store, type SessionRow, type MessageRow, type StatusInfo, type SpendingReport } from "../store/index.js";
+import { backendBreakdownFor, type BackendBreakdown } from "../dashboard/backend-breakdown.js";
+import { foldTotalsByModel, groupCostOpts, rowCostOpts, type Store, type SessionRow, type MessageRow, type StatusInfo, type BackendHealth, type SpendingReport } from "../store/index.js";
 import type { SearchResult } from "../history/index.js";
 import type { DailyDigest, DailyDigestItem } from "../recap/index.js";
 import type { CostPerTaskReport } from "../cost-per-task/index.js";
@@ -68,6 +69,8 @@ export interface ReportOptions extends DateRangeOpts {
   planType?: string;
   /** Per-account subscription fees (keyed by account_uuid) for fee attribution. */
   accountFees?: import("../config.js").Config["accountFees"];
+  /** Validated `backends` config (see `backendConfigs`), for the `byBackend` estimate. */
+  backends?: Readonly<Record<string, import("../config.js").BackendConfig>>;
 }
 
 export function formatEntrypoint(ep: string): string {
@@ -594,6 +597,7 @@ export function printSummary(store: Store, opts: ReportOptions = {}): void {
   if (fastModeUnpriced !== null) {
     console.log(`${t("cli:report.labelCost").padEnd(9)}: ${t("cli:report.fastModeUnpriced", { count: fastModeUnpriced })}`);
   }
+  for (const line of renderBackendEstimateLines(backendBreakdownFor(store, msgFilter, opts.backends), t)) console.log(line);
 
   // Plan ROI — only shown when a plan fee is configured
   const planFee = opts.planFee ?? 0;
@@ -1402,12 +1406,15 @@ export function sessionCostBasis(messages: readonly MessageRow[]) {
 export interface StatusHealth {
   costBasis: ReturnType<typeof summarizeCostBasis>;
   pricingDrift: PricingDriftReport;
+  /** Backend-marks health; absent in fixtures that predate it. */
+  backends?: BackendHealth;
 }
 
 export function readStatusHealth(store: Store): StatusHealth {
   return {
     costBasis: costBasisFor(store),
     pricingDrift: collectPricingDrift(foldTotalsByModel(store.getMessageTotals())),
+    backends: store.getBackendHealth(),
   };
 }
 
@@ -1438,8 +1445,65 @@ export function printStatus(info: StatusInfo, health?: StatusHealth): void {
       }`,
     );
     for (const line of renderPricingDriftLines(drift, t)) console.log(`${"".padEnd(16)}  ${line}`);
+    for (const line of renderBackendHealthLines(health.backends, t)) console.log(line);
   }
   console.log();
+}
+
+const BACKEND_BASIS_KEY = {
+  configured: "cli:report.backendRateConfigured",
+  "list-fallback": "cli:report.backendRateListFallback",
+  unpriced: "cli:report.backendRateUnpriced",
+} as const;
+
+/**
+ * Report lines for non-login backends: turns and the lower-bound estimate,
+ * one line each, never folded into the cost line above.
+ */
+export function renderBackendEstimateLines(
+  b: BackendBreakdown | null,
+  tr: (key: string, opts?: Record<string, unknown>) => string,
+): string[] {
+  if (!b) return [];
+  const lines: string[] = [];
+  for (const row of b.backends) {
+    if (!row.estimate || row.backend === null) continue;
+    const costs = row.estimate.costs.length === 0
+      ? formatCost(0)
+      : row.estimate.costs.map((c) => (c.currency === "USD" ? formatCost(c.cost) : `${c.cost.toFixed(2)} ${c.currency}`)).join(" + ");
+    lines.push(
+      `${tr("cli:report.labelBackend").padEnd(9)}: ${tr("cli:report.backendEstimate", {
+        backend: row.backend,
+        turns: row.turns,
+        cost: costs,
+        basis: tr(BACKEND_BASIS_KEY[row.estimate.rateBasis]),
+      })}`,
+    );
+  }
+  return lines;
+}
+
+/**
+ * Status lines for the backend-marks hooks. Nothing when no marks were ever
+ * logged and nothing looks like an unmarked backend: most users have one
+ * backend and need no line.
+ */
+export function renderBackendHealthLines(
+  b: BackendHealth | undefined,
+  tr: (key: string, opts?: Record<string, unknown>) => string,
+): string[] {
+  if (!b || (b.marksStored === 0 && b.unassessedZeroUsageResponses === 0)) return [];
+  const lines = [
+    `${tr("cli:status.backends").padEnd(16)}: ${tr("cli:status.backendsDetail", {
+      login: b.turns.login,
+      other: b.turns.other,
+      unmarked: b.turns.unmarked,
+    })}`,
+  ];
+  if (b.unassessedZeroUsageResponses > 0) {
+    lines.push(`${"".padEnd(16)}  ${tr("cli:status.backendsUnassessed", { count: b.unassessedZeroUsageResponses })}`);
+  }
+  return lines;
 }
 
 /** The `diagnose` view of the same health facts, one section each. */

@@ -9,6 +9,8 @@ import type { PlanType, PlanConfig } from "@claude-stats/core/types";
 import type { AccountMode, PolicyEvent } from "@claude-stats/core/types/insight";
 import { lookupPlanFee, type ModelPricing, type RateOverrides } from "@claude-stats/core/pricing";
 import { parseTicketKey } from "@claude-stats/core/tickets";
+import { isModelIdShape } from "@claude-stats/core/repricing";
+import { validBackendLabel, DEFAULT_BACKEND_LABEL } from "@claude-stats/core/parser/backendMarks";
 import { createHttpJudgeProvider } from "./cost-per-task/judge-http.js";
 import type { JudgeProvider } from "./cost-per-task/judge.js";
 import { clampRetentionDays } from "./archive/retention.js";
@@ -153,6 +155,16 @@ export interface Config {
     mode?: AccountMode;
     rates?: RateOverrides;
   };
+  /**
+   * Non-login backends (gateway support), keyed by the label their
+   * `UserPromptSubmit` hook writes to the backend-marks file. Used only to
+   * price the usage ESTIMATE of turns on that backend (such backends may
+   * report no usage at all): `rates` are the backend's own per-model rates,
+   * `modelAliases` map a backend-only model id onto the id whose rate row
+   * applies, `currency` is what the rates are in (default USD). Without
+   * `rates`, list prices are used and flagged as a fallback.
+   */
+  backends?: Record<string, BackendConfig>;
   /**
    * Invoice reconciliation (ticket-attribution/04 §4.3). The top-down figure is
    * imported, never fetched — the store makes no network calls.
@@ -447,6 +459,49 @@ export function validatePricingConfig(input: unknown): NonNullable<Config["prici
   return out;
 }
 
+export interface BackendConfig {
+  currency?: string;
+  modelAliases?: Record<string, string>;
+  rates?: Record<string, ModelPricing>;
+}
+
+const CURRENCY_RE = /^[A-Z]{3}$/;
+
+/**
+ * Validate `backends`. Labels must pass the marks-file label rule and may not
+ * be `default` (that is the login backend). Aliases must be model-id shaped on
+ * both sides. Rates go through the same row validation as `pricing.rates`.
+ * Invalid entries are dropped, never repaired. Null-prototype accumulators:
+ * labels and model ids come from a config write.
+ */
+export function validateBackendsConfig(input: unknown): Record<string, BackendConfig> {
+  const out = Object.create(null) as Record<string, BackendConfig>;
+  if (!input || typeof input !== "object") return out;
+  for (const [rawLabel, raw] of Object.entries(input as Record<string, unknown>)) {
+    const label = validBackendLabel(rawLabel);
+    if (label === null || label === DEFAULT_BACKEND_LABEL || !raw || typeof raw !== "object") continue;
+    const r = raw as Record<string, unknown>;
+    const cfg: BackendConfig = {};
+    if (typeof r.currency === "string" && CURRENCY_RE.test(r.currency)) cfg.currency = r.currency;
+    if (r.modelAliases && typeof r.modelAliases === "object") {
+      const aliases = Object.create(null) as Record<string, string>;
+      for (const [from, to] of Object.entries(r.modelAliases as Record<string, unknown>)) {
+        if (isModelIdShape(from) && isModelIdShape(to)) aliases[from] = to;
+      }
+      if (Object.keys(aliases).length > 0) cfg.modelAliases = aliases;
+    }
+    const rates = validatePricingConfig({ rates: { first_party: r.rates } }).rates?.first_party;
+    if (rates && Object.keys(rates).length > 0) cfg.rates = rates;
+    out[label] = cfg;
+  }
+  return out;
+}
+
+/** The validated `backends` section of a loaded config. */
+export function backendConfigs(config: Config): Record<string, BackendConfig> {
+  return validateBackendsConfig(config.backends);
+}
+
 /** Validate `reconciliation`. Tolerance is clamped to a sane 0–100%. */
 export function validateReconciliationConfig(input: unknown): NonNullable<Config["reconciliation"]> {
   const out: NonNullable<Config["reconciliation"]> = {};
@@ -633,6 +688,9 @@ export function mergeConfig(current: Config, incoming: unknown): Config {
       if (patch.mode !== undefined) next.mode = patch.mode;
       if (patch.rates !== undefined) next.rates = { ...current.pricing?.rates, ...patch.rates };
       merged.pricing = next;
+    } else if (key === "backends") {
+      // Per label: a label sent replaces that label's whole entry.
+      merged.backends = { ...current.backends, ...validateBackendsConfig(inc.backends) };
     } else if (key === "reconciliation") {
       merged.reconciliation = { ...current.reconciliation, ...validateReconciliationConfig(inc.reconciliation) };
     } else if (key === "hygiene") {

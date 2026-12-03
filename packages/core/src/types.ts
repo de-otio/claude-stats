@@ -318,6 +318,16 @@ export interface MessageRecord {
    * is why it may ride the personal-plane export.
    */
   requestRef?: string | null;
+  /**
+   * Character-based token ESTIMATE (schema V30), for backends that report no
+   * usage. Input: characters of the prompt and tool results written since the
+   * previous assistant entry, counted on the first assistant entry after them.
+   * Output: characters of this entry's text, tool-call inputs and thinking.
+   * ceil(chars / 4). A lower bound by construction: the system prompt, tool
+   * definitions and the re-read conversation context are not counted.
+   */
+  estInputTokens?: number;
+  estOutputTokens?: number;
 }
 
 // ─── Per-request records (schema V28, E1) ─────────────────────────────────────
