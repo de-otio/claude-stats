@@ -2,6 +2,19 @@
 
 All notable changes to the Claude Stats VS Code extension are documented here.
 
+## 0.27.1 — 2026-12-03
+
+### Fixed
+
+- **A prompt sent while a background subagent was still running could be
+  left without its backend mark**, because the subagent's rows moved the
+  turn's matching window past the mark. Only the session's own rows bound
+  the window now. A wrong backend was never assigned; such turns showed as
+  unmarked. Run `claude-stats repair backends` once to restamp.
+- **Turns from before you installed the hooks were counted as unmarked**,
+  which reads as a hook failure. `status` and `repair backends` now report
+  them on their own line as not assessed.
+
 ## 0.27.0 — 2026-12-03
 
 ### Added — turns on more than one backend
