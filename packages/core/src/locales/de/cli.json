@@ -347,7 +347,8 @@
     "costBasisClean": "jede gezählte Zeile ist per-response",
     "backends": "Backends",
     "backendsDetail": "{{login}} Login, {{other}} anderes Backend, {{unmarked}} nicht markierte Turns",
-    "backendsUnassessed": "{{count}} Antworten ohne Nutzung und ohne Backend-Markierung: Der Hook eines Backends protokolliert möglicherweise keine Markierungen"
+    "backendsUnassessed": "{{count}} Antworten ohne Nutzung und ohne Backend-Markierung: Der Hook eines Backends protokolliert möglicherweise keine Markierungen",
+    "backendsBeforeMarks": "{{count}} frühere Turns liegen vor der ersten Markierung ihrer Session (aus der Zeit vor den Hooks; nicht bewertet)"
   },
   "config": {
     "noConfig": "(keine Konfiguration gesetzt)",
@@ -463,7 +464,8 @@
       "noFile": "Keine Backend-Markierungsdatei gefunden; Neuzuordnung anhand der bereits gespeicherten Markierungen.",
       "summary": "{{marks}} Markierungen gelesen ({{rejected}} Zeilen abgelehnt); {{sessions}} Sessions neu zugeordnet, {{messages}} Nachrichten geändert.",
       "dryRunSummary": "{{marks}} Markierungen gelesen ({{rejected}} Zeilen abgelehnt); {{sessions}} Sessions würden neu zugeordnet, {{messages}} Nachrichten würden sich ändern.",
-      "turns": "Turns: {{marked}} auf einem anderen Backend, {{default}} auf dem Login-Backend, {{unmarked}} ohne Markierung."
+      "turns": "Turns: {{marked}} auf einem anderen Backend, {{default}} auf dem Login-Backend, {{unmarked}} ohne Markierung.",
+      "preMarkTurns": "{{count}} frühere Turns liegen vor der ersten Markierung ihrer Session (aus der Zeit vor den Hooks; nicht bewertet)."
     }
   },
   "archive": {

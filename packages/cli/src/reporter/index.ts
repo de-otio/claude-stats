@@ -1500,6 +1500,9 @@ export function renderBackendHealthLines(
       unmarked: b.turns.unmarked,
     })}`,
   ];
+  if (b.turns.beforeMarks > 0) {
+    lines.push(`${"".padEnd(16)}  ${tr("cli:status.backendsBeforeMarks", { count: b.turns.beforeMarks })}`);
+  }
   if (b.unassessedZeroUsageResponses > 0) {
     lines.push(`${"".padEnd(16)}  ${tr("cli:status.backendsUnassessed", { count: b.unassessedZeroUsageResponses })}`);
   }

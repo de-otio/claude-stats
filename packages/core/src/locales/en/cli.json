@@ -347,7 +347,8 @@
     "costBasisClean": "every counted row is per-response",
     "backends": "Backends",
     "backendsDetail": "{{login}} login, {{other}} other backend, {{unmarked}} unmarked turns",
-    "backendsUnassessed": "{{count}} responses with zero usage and no backend mark: a backend's hook may not be logging marks"
+    "backendsUnassessed": "{{count}} responses with zero usage and no backend mark: a backend's hook may not be logging marks",
+    "backendsBeforeMarks": "{{count}} earlier turns predate their session's first mark (from before the hooks; not assessed)"
   },
   "config": {
     "noConfig": "(no configuration set)",
@@ -464,7 +465,8 @@
       "noFile": "No backend-marks file found; restamped from the marks already stored.",
       "summary": "{{marks}} marks read ({{rejected}} lines rejected); {{sessions}} sessions restamped, {{messages}} messages changed.",
       "dryRunSummary": "{{marks}} marks read ({{rejected}} lines rejected); {{sessions}} sessions would be restamped, {{messages}} messages would change.",
-      "turns": "Turns: {{marked}} on another backend, {{default}} on the login backend, {{unmarked}} without a mark."
+      "turns": "Turns: {{marked}} on another backend, {{default}} on the login backend, {{unmarked}} without a mark.",
+      "preMarkTurns": "{{count}} earlier turns predate their session's first mark (from before the hooks; not assessed)."
     }
   },
   "errors": {

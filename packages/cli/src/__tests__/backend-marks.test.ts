@@ -109,11 +109,13 @@ function mark(ts: number, label: string, sessionId = SID): BackendMark {
 }
 
 describe("assignBackends", () => {
-  it("no marks ⇒ nothing labelled, every segment unmarked", () => {
+  it("no marks ⇒ nothing labelled, every segment pre-hook (basis unmarked, not counted as a failure)", () => {
     const ms = [msg(T0 + 1000, true), msg(T0 + 2000), msg(T0 + 9000, true)];
     const r = assignBackends(ms, []);
     expect(r.labels.size).toBe(0);
-    expect(r.unmarkedSegments).toBe(2);
+    expect(r.unmarkedSegments).toBe(0);
+    expect(r.preMarkSegments).toBe(2);
+    expect(r.segments.every((s) => s.basis === "unmarked")).toBe(true);
   });
 
   it("default → gw → default switch labels only the middle turns", () => {
@@ -205,6 +207,28 @@ describe("assignBackends", () => {
     expect(r.labels.has(t3.uuid)).toBe(false);
   });
 
+  it("a background subagent writing past the next prompt does not hide that prompt's mark (regression)", () => {
+    // Shape of a real miss: previous main row, prompt mark floored to the
+    // second, a background subagent row 1.1 s before the next first response.
+    const prev = msg(T0 + 24_921, false);
+    const first = msg(T0 + 2_164, true);
+    const bg = msg(T0 + 51_098, false, true);
+    const next = msg(T0 + 52_044, true);
+    const r = assignBackends([first, prev, bg, next], [mark(T0 + 2_000, "gw"), mark(T0 + 49_000, "gw")]);
+    expect(r.labels.get(next.uuid)).toBe("gw");
+    expect(r.unmarkedSegments).toBe(0);
+  });
+
+  it("turns before a session's first mark are pre-hook history, not unmarked", () => {
+    const old = msg(T0 + 1_000, true);
+    const later = msg(T0 + 600_000, true);
+    const r = assignBackends([old, later], [mark(T0 + 599_000, "default")]);
+    expect(r.preMarkSegments).toBe(1);
+    expect(r.unmarkedSegments).toBe(0);
+    expect(r.defaultSegments).toBe(1);
+    expect(r.segments.map((s) => s.basis)).toEqual(["unmarked", "default"]);
+  });
+
   it("rows without a timestamp are counted and left unstamped", () => {
     const ms = [msg(T0 + 1000, true), msg(null)];
     const r = assignBackends(ms, [mark(T0 + 500, "gw")]);
@@ -236,6 +260,9 @@ const turnArb = fc.record({
   thinkMs: fc.oneof(fc.integer({ min: 1, max: 1500 }), fc.integer({ min: 1, max: 30_000 })), // prompt → first response
   rowGaps: fc.array(fc.oneof(fc.integer({ min: 0, max: 800 }), fc.integer({ min: 0, max: 20_000 })), { maxLength: 4 }),
   subRows: fc.array(fc.integer({ min: 0, max: 20_000 }), { maxLength: 2 }),
+  // A background subagent still writing after the turn's last main row, on
+  // into the next prompt (offsets from that last main row).
+  bgRows: fc.array(fc.oneof(fc.integer({ min: 0, max: 3000 }), fc.integer({ min: 0, max: 60_000 })), { maxLength: 3 }),
   hookFails: fc.boolean(),
 });
 
@@ -246,12 +273,15 @@ function buildSession(turns: Turn[], sessionId: string) {
   const marks: BackendMark[] = [];
   // truth: the backend that really served the row; marked: its turn's hook ran.
   const expected = new Map<string, { truth: string | null; marked: boolean }>();
-  let last = T0;
+  let last = T0; // last row of any kind
+  let lastMain = T0; // last main-session row: the next prompt follows it
   let prevGw: boolean | null = null;
   let n = 0;
   for (const t of turns) {
+    // A backend switch restarts the process, which ends background subagents
+    // first; without one, the next prompt may land while they still run.
     const restart = prevGw !== null && prevGw !== t.gw ? 3000 : 0;
-    const prompt = last + restart + t.gapMs;
+    const prompt = (restart > 0 ? last : lastMain) + restart + t.gapMs;
     const start = prompt + t.thinkMs;
     if (!t.hookFails) {
       marks.push({ sessionId, timestamp: Math.floor(prompt / 1000) * 1000, label: "default" });
@@ -263,11 +293,14 @@ function buildSession(turns: Turn[], sessionId: string) {
       rows.push(m);
       expected.set(m.uuid, { truth, marked: !t.hookFails });
       last = Math.max(last, ts);
+      if (!sub) lastMain = Math.max(lastMain, ts);
     };
     add(start, true, false);
     let ts = start;
     for (const g of t.rowGaps) add((ts += g), false, false);
     for (const g of t.subRows) add(start + g, g === 0 ? false : true, true);
+    const mainEnd = lastMain;
+    for (const g of t.bgRows) add(mainEnd + g, false, true);
     prevGw = t.gw;
   }
   return { rows, marks, expected };

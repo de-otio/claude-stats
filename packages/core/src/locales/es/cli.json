@@ -349,7 +349,8 @@
     "costBasisClean": "todas las filas contadas son por respuesta",
     "backends": "Backends",
     "backendsDetail": "{{login}} con inicio de sesión, {{other}} con otro backend, {{unmarked}} turnos sin marcar",
-    "backendsUnassessed": "{{count}} respuestas con uso cero y sin marca de backend: puede que el hook de un backend no esté registrando marcas"
+    "backendsUnassessed": "{{count}} respuestas con uso cero y sin marca de backend: puede que el hook de un backend no esté registrando marcas",
+    "backendsBeforeMarks": "{{count}} turnos anteriores son previos a la primera marca de su session (de antes de los hooks; no evaluados)"
   },
   "config": {
     "noConfig": "(sin configuración establecida)",
@@ -466,7 +467,8 @@
       "noFile": "No se encontró ningún archivo de marcas de backend; se reasignó a partir de las marcas ya almacenadas.",
       "summary": "{{marks}} marcas leídas ({{rejected}} líneas rechazadas); {{sessions}} sesiones reasignadas, {{messages}} mensajes modificados.",
       "dryRunSummary": "{{marks}} marcas leídas ({{rejected}} líneas rechazadas); se reasignarían {{sessions}} sesiones y cambiarían {{messages}} mensajes.",
-      "turns": "Turnos: {{marked}} en otro backend, {{default}} en el backend de inicio de sesión, {{unmarked}} sin marca."
+      "turns": "Turnos: {{marked}} en otro backend, {{default}} en el backend de inicio de sesión, {{unmarked}} sin marca.",
+      "preMarkTurns": "{{count}} turnos anteriores son previos a la primera marca de su session (de antes de los hooks; no evaluados)."
     }
   },
   "archive": {
