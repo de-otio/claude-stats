@@ -327,7 +327,12 @@
     "fastModeUnpriced": "この合計では、{{count}} 件の高速モードのリクエストが標準料金で計算されています。実際の請求コストはこれより高くなります。",
     "costPerTaskByModelEffort": "モデルと effort 別",
     "costPerTaskNoEffort": "effort なし",
-    "costPerTaskEffortCoverage": "effort タグ付きの支出の割合: {{share}}(「effort なし」の行が残りです)"
+    "costPerTaskEffortCoverage": "effort タグ付きの支出の割合: {{share}}(「effort なし」の行が残りです)",
+    "labelBackend": "バックエンド",
+    "backendEstimate": "{{backend}}: {{turns}} ターン、推定 {{cost}} 以上 ({{basis}}、上記のコストには含まれません)",
+    "backendRateConfigured": "設定済みの料金",
+    "backendRateListFallback": "定価 (料金が未設定)",
+    "backendRateUnpriced": "一部のモデルは料金未設定"
   },
   "status": {
     "databaseSize": "データベースサイズ",
@@ -339,7 +344,10 @@
     "never": "未収集",
     "costBasis": "コスト基準",
     "costBasisDetail": "{{perResponse}} 行がレスポンス単位、{{preDedupe}} 行が重複排除前",
-    "costBasisClean": "集計対象の全行がレスポンス単位です"
+    "costBasisClean": "集計対象の全行がレスポンス単位です",
+    "backends": "バックエンド",
+    "backendsDetail": "ログイン {{login}}、その他のバックエンド {{other}}、マークなし {{unmarked}} ターン",
+    "backendsUnassessed": "使用量がゼロでバックエンドのマークがない応答が {{count}} 件あります: バックエンドの hook がマークを記録していない可能性があります"
   },
   "config": {
     "noConfig": "（設定なし）",

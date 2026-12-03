@@ -327,7 +327,12 @@
     "ticketAmbiguousNote": "{{count}} session(s) ambiguous (linked to more than one ticket).",
     "confidenceHigh": "high confidence",
     "confidenceMedium": "medium confidence",
-    "confidenceLow": "low confidence"
+    "confidenceLow": "low confidence",
+    "labelBackend": "Backend",
+    "backendEstimate": "{{backend}}: {{turns}} turns, estimated at least {{cost}} ({{basis}}; not in the cost above)",
+    "backendRateConfigured": "configured rates",
+    "backendRateListFallback": "list rates, no configured rate",
+    "backendRateUnpriced": "some models unpriced"
   },
   "status": {
     "databaseSize": "Database size",
@@ -339,7 +344,10 @@
     "never": "never",
     "costBasis": "Cost basis",
     "costBasisDetail": "{{perResponse}} rows per-response, {{preDedupe}} rows pre-dedupe",
-    "costBasisClean": "every counted row is per-response"
+    "costBasisClean": "every counted row is per-response",
+    "backends": "Backends",
+    "backendsDetail": "{{login}} login, {{other}} other backend, {{unmarked}} unmarked turns",
+    "backendsUnassessed": "{{count}} responses with zero usage and no backend mark: a backend's hook may not be logging marks"
   },
   "config": {
     "noConfig": "(no configuration set)",

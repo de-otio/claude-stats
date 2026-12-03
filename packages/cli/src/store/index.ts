@@ -2893,6 +2893,46 @@ export class Store {
     return (stmt.all as (...args: any[]) => unknown[])(...f.params) as PlaceholderTotalRow[];
   }
 
+  /**
+   * Per-(backend, model) totals for a filtered window (schema V29/V30).
+   *
+   * `backend` is the stamp: a label, `'default'` (login backend), or NULL (not
+   * assessed / unmarked). Measured usage and `row_count` come from the
+   * usage-carrying row of each response (`usage_counted = 1`), exactly as the
+   * headline counts them; the ESTIMATE columns are summed over every row,
+   * because the parser puts each content block's characters on its own row.
+   * The cost dimensions mirror `getPlaceholderOutputTotals` so a group prices
+   * like the headline.
+   */
+  getBackendTotals(filters: MessageFilter = {}): BackendTotalRow[] {
+    const f = this.buildMessageFilter(filters);
+    const counted = (col: string) => `SUM(CASE WHEN m.usage_counted = 1 THEN m.${col} ELSE 0 END)`;
+    const sql = `
+      SELECT
+        m.backend AS backend,
+        m.model AS model,
+        ${lcSql("m")} AS long_context,
+        ${usGeoSql("m")} AS us_geo,
+        ${speedClassSql("m")} AS speed_class,
+        SUM(CASE WHEN m.usage_counted = 1 THEN 1 ELSE 0 END) AS row_count,
+        SUM(m.is_turn_start) AS turns,
+        ${counted("input_tokens")} AS input_tokens,
+        ${counted("output_tokens")} AS output_tokens,
+        ${counted("cache_read_tokens")} AS cache_read_tokens,
+        ${counted("cache_creation_tokens")} AS cache_creation_tokens,
+        ${counted("ephemeral_5m_cache_tokens")} AS ephemeral_5m_cache_tokens,
+        ${counted("ephemeral_1h_cache_tokens")} AS ephemeral_1h_cache_tokens,
+        COALESCE(SUM(m.est_input_tokens), 0) AS est_input_tokens,
+        COALESCE(SUM(m.est_output_tokens), 0) AS est_output_tokens
+      FROM messages m
+      WHERE ${this.messageWhereExists(f)}
+      GROUP BY m.backend, m.model, long_context, us_geo, speed_class
+    `;
+    const stmt = this.db.prepare(sql);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (stmt.all as (...args: any[]) => unknown[])(...f.params) as BackendTotalRow[];
+  }
+
   // ─── Stop reason distribution ──────────────────────────────────────────────
 
   getStopReasonCounts(sessionIds: string[]): Map<string, number> {
@@ -5069,6 +5109,44 @@ export class Store {
     return { dbSize, sessionCount, messageCount, quarantineCount, lastCollected: lastRow.t };
   }
 
+  /**
+   * Backend-marks health over ALL history (schema V29). Counts only.
+   *
+   * - `marksStored`: prompts recorded in `backend_marks` (sum of `n`).
+   * - `turns`: prompt turns by stamp — login backend, another backend, or
+   *   unmarked (a session WITH marks whose turn got none: a hook failed).
+   * - `unassessedZeroUsageResponses`: responses with no stamp that look like a
+   *   non-login backend's (all-zero usage, no request id, a real model). Above
+   *   zero means turns went to a backend whose hook is not logging marks.
+   */
+  getBackendHealth(): BackendHealth {
+    const one = <T>(sql: string): T => this.db.prepare(sql).get() as T;
+    const marks = one<{ n: number | null; s: number; last: number | null }>(
+      "SELECT SUM(n) AS n, COUNT(DISTINCT session_id) AS s, MAX(timestamp) AS last FROM backend_marks",
+    );
+    const turns = this.db.prepare(`
+      SELECT
+        SUM(CASE WHEN backend = 'default' THEN 1 ELSE 0 END) AS login,
+        SUM(CASE WHEN backend IS NOT NULL AND backend <> 'default' THEN 1 ELSE 0 END) AS other,
+        SUM(CASE WHEN backend IS NULL
+                  AND session_id IN (SELECT DISTINCT session_id FROM backend_marks) THEN 1 ELSE 0 END) AS unmarked
+      FROM messages WHERE is_turn_start = 1
+    `).get() as { login: number | null; other: number | null; unmarked: number | null };
+    const zero = one<{ c: number }>(`
+      SELECT COUNT(*) AS c FROM messages
+      WHERE usage_counted = 1 AND backend IS NULL AND request_ref IS NULL AND message_id IS NOT NULL
+        AND model IS NOT NULL AND model <> '<synthetic>'
+        AND input_tokens = 0 AND output_tokens = 0 AND cache_read_tokens = 0 AND cache_creation_tokens = 0
+    `);
+    return {
+      marksStored: marks.n ?? 0,
+      sessionsWithMarks: marks.s,
+      lastMarkAt: marks.last,
+      turns: { login: turns.login ?? 0, other: turns.other ?? 0, unmarked: turns.unmarked ?? 0 },
+      unassessedZeroUsageResponses: zero.c,
+    };
+  }
+
   // ─── Spending report ────────────────────────────────────────────────────────
 
   getSpendingReport(filters: {
@@ -5708,6 +5786,27 @@ export interface MessageTotalRow {
   ephemeral_1h_cache_tokens: number;
 }
 
+/** One (backend, model, pricing-dimension) group of `getBackendTotals`. */
+export interface BackendTotalRow {
+  backend: string | null;
+  model: string | null;
+  long_context: number;
+  us_geo: number;
+  speed_class: string | null;
+  /** Usage-carrying rows (responses). */
+  row_count: number;
+  /** Rows that answer a real user prompt. */
+  turns: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_creation_tokens: number;
+  ephemeral_5m_cache_tokens: number;
+  ephemeral_1h_cache_tokens: number;
+  est_input_tokens: number;
+  est_output_tokens: number;
+}
+
 /** One (model, flagged, long-context tier) group of `getPlaceholderOutputTotals`. */
 export interface PlaceholderTotalRow {
   model: string | null;
@@ -5995,6 +6094,15 @@ export interface EnergyAggregates {
   totalMessages: number;
   /** MIN(timestamp) over in-period messages, NULLs ignored (for "all time" period start). */
   minTimestamp: number | null;
+}
+
+/** See `Store.getBackendHealth`. */
+export interface BackendHealth {
+  marksStored: number;
+  sessionsWithMarks: number;
+  lastMarkAt: number | null;
+  turns: { login: number; other: number; unmarked: number };
+  unassessedZeroUsageResponses: number;
 }
 
 export interface StatusInfo {

@@ -331,7 +331,12 @@
     "fastModeUnpriced": "Запросов в режиме fast mode: {{count}}. В этой сумме они оценены по стандартному тарифу, их фактическая стоимость выше.",
     "costPerTaskByModelEffort": "По модели и effort",
     "costPerTaskNoEffort": "без effort",
-    "costPerTaskEffortCoverage": "Доля расходов с меткой effort: {{share}} (строки «без effort» — остальное)"
+    "costPerTaskEffortCoverage": "Доля расходов с меткой effort: {{share}} (строки «без effort» — остальное)",
+    "labelBackend": "Бэкенд",
+    "backendEstimate": "{{backend}}: ходов — {{turns}}, оценка не менее {{cost}} ({{basis}}; не входит в стоимость выше)",
+    "backendRateConfigured": "настроенные тарифы",
+    "backendRateListFallback": "прейскурантные тарифы, настроенный тариф не задан",
+    "backendRateUnpriced": "для некоторых моделей нет цен"
   },
   "status": {
     "databaseSize": "Размер базы данных",
@@ -343,7 +348,10 @@
     "never": "никогда",
     "costBasis": "База стоимости",
     "costBasisDetail": "{{perResponse}} строк per-response, {{preDedupe}} строк pre-dedupe",
-    "costBasisClean": "все учтённые строки — per-response"
+    "costBasisClean": "все учтённые строки — per-response",
+    "backends": "Бэкенды",
+    "backendsDetail": "Через вход: {{login}}, через другой бэкенд: {{other}}, ходов без отметки: {{unmarked}}",
+    "backendsUnassessed": "Ответов с нулевым использованием и без отметки бэкенда: {{count}}. Возможно, хук бэкенда не записывает отметки"
   },
   "config": {
     "noConfig": "(конфигурация не задана)",

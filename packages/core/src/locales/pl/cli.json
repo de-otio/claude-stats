@@ -331,7 +331,12 @@
     "fastModeUnpriced": "W tej sumie liczba żądań w trybie fast: {{count}} jest wyceniona według stawki standardowej; ich faktyczny koszt rozliczeniowy jest wyższy.",
     "costPerTaskByModelEffort": "Według modelu i wysiłku",
     "costPerTaskNoEffort": "brak wysiłku",
-    "costPerTaskEffortCoverage": "Udział wydatków z oznaczonym wysiłkiem: {{share}} (wiersze „brak wysiłku\" to reszta)"
+    "costPerTaskEffortCoverage": "Udział wydatków z oznaczonym wysiłkiem: {{share}} (wiersze „brak wysiłku\" to reszta)",
+    "labelBackend": "Backend",
+    "backendEstimate": "{{backend}}: tury: {{turns}}, szacunkowo co najmniej {{cost}} ({{basis}}; nie wliczono w powyższy koszt)",
+    "backendRateConfigured": "skonfigurowane stawki",
+    "backendRateListFallback": "stawki cennikowe, brak skonfigurowanej stawki",
+    "backendRateUnpriced": "niektóre modele bez wyceny"
   },
   "status": {
     "databaseSize": "Rozmiar bazy danych",
@@ -343,7 +348,10 @@
     "never": "nigdy",
     "costBasis": "Podstawa kosztów",
     "costBasisDetail": "{{perResponse}} wierszy per-response, {{preDedupe}} wierszy pre-dedupe",
-    "costBasisClean": "każdy zliczony wiersz jest per-response"
+    "costBasisClean": "każdy zliczony wiersz jest per-response",
+    "backends": "Backendy",
+    "backendsDetail": "logowanie: {{login}}, inny backend: {{other}}, tury bez oznaczenia: {{unmarked}}",
+    "backendsUnassessed": "Odpowiedzi z zerowym użyciem i bez oznaczenia backendu: {{count}}; hook backendu może nie zapisywać oznaczeń"
   },
   "config": {
     "noConfig": "(brak ustawionej konfiguracji)",

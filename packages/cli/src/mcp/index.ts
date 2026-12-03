@@ -310,6 +310,13 @@ export function createMcpServer(store: Store): McpServer {
       "assistant rows, and of their estimated cost, that Claude Code < 2.1.307 wrote as subagent placeholder-output " +
       "rows. Output tokens are under-reported on those rows, so subagent output cost is a lower bound. It is a " +
       "disclosure from a separate read and changes no total. `null` when the window has none.\n\n" +
+      "BACKENDS: `byBackend` is `{ backends, note }` or null (no turn in the window carries a backend stamp). Each " +
+      "row is a backend — `default` is the login backend, another label a backend the user configured hooks for, " +
+      "null not assessed — with `turns`, `responses`, `measuredCost` (part of the headline) and, for a non-login " +
+      "backend, `estimate`: a character-count usage estimate priced with `backends.<label>.rates` from config " +
+      "(`rateBasis` `configured`, else `list-fallback` at first-party USD list rates, else `unpriced`), per " +
+      "currency. Such a backend may report no usage, so its spend is missing from the headline; the estimate is a " +
+      "lower bound and is NEVER added to any total.\n\n" +
       COST_BASIS_NOTE,
     {
       ...dateRangeShape,
@@ -320,9 +327,11 @@ export function createMcpServer(store: Store): McpServer {
       const resolved = resolveAccountFilter(store, account);
       if (!resolved.ok) return formatResult({ error: resolved.error });
       const effectivePeriod = period ?? "week";
+      const { loadConfig, backendConfigs } = await import("../config.js");
       const data = buildDashboard(store, {
         ...dateRangeToReportOpts({ period: effectivePeriod, since, until }),
         accountUuid: resolved.accountUuid,
+        backends: backendConfigs(loadConfig()),
       });
       return formatResult({
         period: data.period,
@@ -507,7 +516,10 @@ export function createMcpServer(store: Store): McpServer {
       "`per-response` vs `pre-dedupe`; the latter are roughly 2x inflated and only `claude-stats repair dedupe` " +
       "on a machine holding the transcripts can fix them) and `pricingDrift` (`unpricedModels` that resolved to " +
       "no rate and cost $0 everywhere, plus `findings` naming the rate-table row each was refused and why — " +
-      "`reason` and `table` are closed tokens).",
+      "`reason` and `table` are closed tokens). `backendMarks` reports the backend-marks hooks: prompts " +
+      "recorded, turns stamped login (`default`) / other backend / unmarked (a marked session whose turn got no " +
+      "mark: a hook failed), and `unassessedZeroUsageResponses` (responses with no stamp that look like a " +
+      "non-login backend's: all-zero usage, no request id; above zero means a backend's hook is not logging).",
     {},
     async () => {
       const status = store.getStatus();
@@ -515,6 +527,7 @@ export function createMcpServer(store: Store): McpServer {
       return formatResult({
         version: MCP_VERSION,
         ...status,
+        backendMarks: store.getBackendHealth(),
         costBasis: health.costBasis,
         pricingDrift: {
           unpricedModels: health.pricingDrift.unpricedModels,

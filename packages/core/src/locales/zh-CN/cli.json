@@ -327,7 +327,12 @@
     "fastModeUnpriced": "此总计中有 {{count}} 个快速模式请求按标准费率计价;其实际计费成本更高。",
     "costPerTaskByModelEffort": "按模型和强度",
     "costPerTaskNoEffort": "无强度",
-    "costPerTaskEffortCoverage": "带强度标记的支出占比:{{share}}(“无强度”行为其余部分)"
+    "costPerTaskEffortCoverage": "带强度标记的支出占比:{{share}}(“无强度”行为其余部分)",
+    "labelBackend": "后端",
+    "backendEstimate": "{{backend}}：{{turns}} 轮，估计至少 {{cost}}（{{basis}}；未计入上述费用）",
+    "backendRateConfigured": "已配置费率",
+    "backendRateListFallback": "标价费率，未配置费率",
+    "backendRateUnpriced": "部分模型未定价"
   },
   "status": {
     "databaseSize": "数据库大小",
@@ -339,7 +344,10 @@
     "never": "从未",
     "costBasis": "成本基准",
     "costBasisDetail": "{{perResponse}} 行按响应计数，{{preDedupe}} 行为去重前计数",
-    "costBasisClean": "所有计入的行均为按响应计数"
+    "costBasisClean": "所有计入的行均为按响应计数",
+    "backends": "后端",
+    "backendsDetail": "登录 {{login}} 轮，其他后端 {{other}} 轮，未标记 {{unmarked}} 轮",
+    "backendsUnassessed": "{{count}} 个响应的用量为零且没有后端标记：某个后端的 hook 可能未记录标记"
   },
   "config": {
     "noConfig": "（未设置任何配置）",

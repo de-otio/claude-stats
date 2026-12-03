@@ -331,7 +331,12 @@
     "fastModeUnpriced": "У цій сумі запити в режимі fast ({{count}}) враховано за стандартним тарифом; їхня фактична вартість вища.",
     "costPerTaskByModelEffort": "За моделлю та рівнем effort",
     "costPerTaskNoEffort": "без effort",
-    "costPerTaskEffortCoverage": "Частка витрат із позначкою effort: {{share}} (рядки «без effort» — решта)"
+    "costPerTaskEffortCoverage": "Частка витрат із позначкою effort: {{share}} (рядки «без effort» — решта)",
+    "labelBackend": "Бекенд",
+    "backendEstimate": "{{backend}}: {{turns}} ходів, орієнтовно щонайменше {{cost}} ({{basis}}; не враховано у вартості вище)",
+    "backendRateConfigured": "налаштовані тарифи",
+    "backendRateListFallback": "прейскурантні тарифи, тариф не налаштовано",
+    "backendRateUnpriced": "для деяких моделей немає цін"
   },
   "status": {
     "databaseSize": "Розмір бази даних",
@@ -343,7 +348,10 @@
     "never": "ніколи",
     "costBasis": "База вартості",
     "costBasisDetail": "{{perResponse}} рядків per-response, {{preDedupe}} рядків pre-dedupe",
-    "costBasisClean": "кожен врахований рядок — per-response"
+    "costBasisClean": "кожен врахований рядок — per-response",
+    "backends": "Бекенди",
+    "backendsDetail": "{{login}} через вхід, {{other}} через інший бекенд, {{unmarked}} ходів без позначки",
+    "backendsUnassessed": "{{count}} відповідей з нульовим використанням і без позначки бекенду: можливо, хук бекенду не записує позначки"
   },
   "config": {
     "noConfig": "(конфігурацію не встановлено)",

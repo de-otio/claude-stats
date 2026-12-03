@@ -329,7 +329,12 @@
     "fastModeUnpriced": "{{count}} requêtes en mode rapide sont facturées au tarif standard dans ce total ; leur coût réel facturé est plus élevé.",
     "costPerTaskByModelEffort": "Par modèle et effort",
     "costPerTaskNoEffort": "sans effort",
-    "costPerTaskEffortCoverage": "Part des dépenses avec effort renseigné : {{share}} (les lignes « sans effort » constituent le reste)"
+    "costPerTaskEffortCoverage": "Part des dépenses avec effort renseigné : {{share}} (les lignes « sans effort » constituent le reste)",
+    "labelBackend": "Backend",
+    "backendEstimate": "{{backend}} : {{turns}} tours, estimé à au moins {{cost}} ({{basis}} ; non inclus dans le coût ci-dessus)",
+    "backendRateConfigured": "tarifs configurés",
+    "backendRateListFallback": "tarifs publics, aucun tarif configuré",
+    "backendRateUnpriced": "certains modèles sans tarif"
   },
   "status": {
     "databaseSize": "Taille de la base",
@@ -341,7 +346,10 @@
     "never": "jamais",
     "costBasis": "Base de coût",
     "costBasisDetail": "{{perResponse}} lignes par réponse, {{preDedupe}} lignes pré-dédoublonnage",
-    "costBasisClean": "chaque ligne comptée est par réponse"
+    "costBasisClean": "chaque ligne comptée est par réponse",
+    "backends": "Backends",
+    "backendsDetail": "{{login}} via connexion, {{other}} via un autre backend, {{unmarked}} tours non marqués",
+    "backendsUnassessed": "{{count}} réponses sans utilisation ni marque de backend : le hook d'un backend n'enregistre peut-être pas les marques"
   },
   "config": {
     "noConfig": "(aucune configuration définie)",

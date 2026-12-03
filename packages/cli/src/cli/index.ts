@@ -7,7 +7,7 @@ import { collect } from "../aggregator/index.js";
 import { Store, validateTag } from "../store/index.js";
 import { printSummary, printStatus, printSearchResults, printSessionList, printSessionDetail, printTrend, printSpendingReport, printTicketReport, periodRange, readStatusHealth, printHealthDiagnostics } from "../reporter/index.js";
 import { searchHistory } from "../history/index.js";
-import { loadConfig, saveConfig, createJudgeProviderFromConfig, ticketProjectKeys } from "../config.js";
+import { loadConfig, saveConfig, createJudgeProviderFromConfig, ticketProjectKeys, backendConfigs } from "../config.js";
 import { generateJustificationPack, parseSections } from "../pack/index.js";
 import { setDiscloseScopeValues } from "@claude-stats/core/pack";
 import { parseCostExplorerCsv, formatCsvImportError } from "@claude-stats/core/reconciliation";
@@ -188,6 +188,7 @@ export async function buildCli(): Promise<Command> {
             until: opts.until,
             timezone: opts.timezone,
             includeCI: opts.includeCi,
+            backends: backendConfigs(loadConfig()),
           };
           if (opts.html) {
             const data = buildDashboard(store, reportOpts);
