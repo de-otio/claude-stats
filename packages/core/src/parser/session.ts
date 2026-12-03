@@ -388,6 +388,9 @@ export async function parseSessionFile(
   const responseTimes: number[] = [];     // assistant_ts - user_ts pairs
   let lastUserTimestamp: number | null = null;
   let lastPromptText: string | null = null;
+  // V30 estimate: characters of user-side content (prompts, tool results)
+  // since the last assistant entry; consumed by the next assistant entry.
+  let pendingInputChars = 0;
   const apiErrorEvents: ApiErrorEvent[] = [];
   let unprefixedApiRequestLines = 0;
   // E1: per-request records from the heads of plain `api-request` lines, and
@@ -471,6 +474,7 @@ export async function parseSessionFile(
     if (type === "queue-operation") {
       hasQueueOperation = true;
     } else if (type === "user") {
+      pendingInputChars += contentChars(entry.message?.content);
       // Tool results are echoed back as a user turn; a tool_result flagged
       // is_error means that tool call failed. Attribute it to the assistant
       // message that issued the call (the previously-pushed record) so the
@@ -621,6 +625,9 @@ export async function parseSessionFile(
       // Extract tool usage and thinking blocks from content blocks
       const content = entry.message?.content;
       const contentArr = Array.isArray(content) ? content : [];
+      const estInputTokens = Math.ceil(pendingInputChars / CHARS_PER_TOKEN);
+      pendingInputChars = 0;
+      const estOutputTokens = Math.ceil(contentChars(content) / CHARS_PER_TOKEN);
       const msgTools: string[] = [];
       const msgFilePathsSet = new Set<string>();
       let thinkingBlockCount = 0;
@@ -734,6 +741,8 @@ export async function parseSessionFile(
           // V28 (E1): the `api-request` line this entry answers. Validated
           // where it enters; several entries of one response share it.
           requestRef: validOpaqueId(entry.requestRef),
+          estInputTokens,
+          estOutputTokens,
           thinkingTokens: validTokenCount(usage?.output_tokens_details?.thinking_tokens),
           costBasis: messageId !== null || !hasUsage ? "per-response" : "pre-dedupe",
         });
@@ -842,6 +851,35 @@ export async function parseSessionFile(
  * strip-AND-escape before the length cap, so an attacker cannot smuggle a
  * late-opening system tag past the cap. See sanitize.ts for rationale.
  */
+/** Characters per token for the V30 usage ESTIMATE (a common English-text heuristic). */
+export const CHARS_PER_TOKEN = 4;
+
+/**
+ * Characters of model-visible content in a message: text, thinking, tool-call
+ * inputs (as JSON) and tool results (string or nested text blocks). Images and
+ * other binary blocks count 0. Never throws on malformed shapes.
+ */
+export function contentChars(content: unknown): number {
+  if (typeof content === "string") return content.length;
+  if (!Array.isArray(content)) return 0;
+  let n = 0;
+  for (const block of content as unknown[]) {
+    if (block === null || typeof block !== "object") continue;
+    const b = block as Record<string, unknown>;
+    if (typeof b["text"] === "string") n += (b["text"] as string).length;
+    if (typeof b["thinking"] === "string") n += (b["thinking"] as string).length;
+    if (b["type"] === "tool_use" && b["input"] !== undefined) {
+      try {
+        n += JSON.stringify(b["input"])?.length ?? 0;
+      } catch {
+        /* cyclic or exotic input: count nothing rather than throw */
+      }
+    }
+    if (b["type"] === "tool_result") n += contentChars(b["content"]);
+  }
+  return n;
+}
+
 function extractPromptText(content: string | import("../types.js").ContentBlock[] | undefined): string | null {
   if (!content) return null;
 

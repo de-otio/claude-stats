@@ -30,7 +30,7 @@ import { placeholderOutputSql } from "./placeholder-sql.js";
 import { requireTicketKey } from "@claude-stats/core/tickets";
 import { sanitizePromptText, decodeHtmlEntities } from "@claude-stats/core/sanitize";
 
-export const SCHEMA_VERSION = 29;
+export const SCHEMA_VERSION = 30;
 
 /**
  * SQL (0/1) classifying a `messages` row as a long-context request, over the
@@ -237,6 +237,7 @@ export class Store {
     if (current < 27) this.migrateToV27();
     if (current < 28) this.migrateToV28();
     if (current < 29) this.migrateToV29();
+    if (current < 30) this.migrateToV30();
 
     // Stamp the version FORWARD ONLY.
     //
@@ -758,6 +759,44 @@ export class Store {
           updated_at      INTEGER NOT NULL
         );
       `);
+      this.db.exec("COMMIT");
+    } catch (err) {
+      try {
+        this.db.exec("ROLLBACK");
+      } catch {
+        /* the transaction was already closed */
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * V30 — character-based usage estimate per message (gateway support).
+   *
+   * `est_input_tokens` / `est_output_tokens`: ceil(chars / 4) of the user-side
+   * content since the previous assistant entry, and of the entry's own
+   * content (see `MessageRecord.estInputTokens`). Written for every message;
+   * READ only for rows whose backend reports no usage, and always shown as an
+   * estimate (lower bound), never summed with measured tokens. NULL = written
+   * before V30. Additive, zero backfill.
+   */
+  private migrateToV30(): void {
+    const hasMessages =
+      (this.db
+        .prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'messages'")
+        .get() as { n: number }).n > 0;
+    if (!hasMessages) return;
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const cols = this.db.prepare("PRAGMA table_info(messages)").all() as Array<{ name: string }>;
+      for (const col of ["est_input_tokens", "est_output_tokens"]) {
+        if (cols.some((c) => c.name === col)) continue;
+        try {
+          this.db.exec(`ALTER TABLE messages ADD COLUMN ${col} INTEGER`);
+        } catch (err) {
+          if (!/duplicate column name/i.test(String((err as Error)?.message))) throw err;
+        }
+      }
       this.db.exec("COMMIT");
     } catch (err) {
       try {
@@ -1869,8 +1908,8 @@ export class Store {
         prompt_text, tool_error_count,
         is_turn_start, web_search_requests, web_fetch_requests, is_throttled,
         message_id, usage_counted, cost_basis, effort, speed, thinking_tokens, skill,
-        request_ref
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        request_ref, est_input_tokens, est_output_tokens
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (uuid) DO UPDATE SET
         model                       = excluded.model,
         ${keepIfNoUsage("input_tokens")},
@@ -1906,6 +1945,15 @@ export class Store {
         -- that does not know the column (an older build, an un-upgraded
         -- peer's shard) supplies NULL and must not erase a known value.
         request_ref                 = COALESCE(excluded.request_ref, messages.request_ref),
+        -- V30 estimates: the larger known value wins. An incremental parse
+        -- that starts mid-file has not seen the user content before its
+        -- offset and would under-count the input; a writer that does not know
+        -- the columns supplies NULL and must not clear them. (Scalar MAX is
+        -- NULL when either side is NULL, hence the COALESCE fallbacks.)
+        est_input_tokens            = COALESCE(MAX(excluded.est_input_tokens, messages.est_input_tokens),
+                                               excluded.est_input_tokens, messages.est_input_tokens),
+        est_output_tokens           = COALESCE(MAX(excluded.est_output_tokens, messages.est_output_tokens),
+                                               excluded.est_output_tokens, messages.est_output_tokens),
         -- A re-parse is authoritative about its OWN basis, in both directions:
         -- this is how a repair clears 'pre-dedupe'. The worst-wins rule applies
         -- to the cross-device MERGE (sync-merge/merge.ts), not here.
@@ -2008,6 +2056,7 @@ export class Store {
         zero ? null : (r.thinkingTokens ?? null),
         r.skill ?? null,
         r.requestRef ?? null,
+        r.estInputTokens ?? null, r.estOutputTokens ?? null,
       );
     }
   }

@@ -105,7 +105,7 @@ describe("V29 schema", () => {
       expect(cols).toContain("backend");
       const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as Array<{ name: string }>).map((t) => t.name);
       expect(tables).toEqual(expect.arrayContaining(["backend_marks", "backend_marks_state"]));
-      expect(SCHEMA_VERSION).toBe(29);
+      expect(SCHEMA_VERSION).toBe(30);
     } finally {
       db.close();
     }
