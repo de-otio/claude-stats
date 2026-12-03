@@ -2,6 +2,42 @@
 
 All notable changes to the Claude Stats VS Code extension are documented here.
 
+## 0.27.0 — 2026-12-03
+
+### Added — turns on more than one backend
+
+- **Backend marks.** Some setups send part of their turns to a backend other
+  than the login, such as a company gateway reached through
+  `ANTHROPIC_BASE_URL`. Such a backend may write all-zero usage, so its turns
+  silently cost $0. A `UserPromptSubmit` hook per backend now logs one line
+  per prompt to `~/.claude-stats/backend-marks.jsonl`. `collect` reads the
+  file incrementally and stamps every turn with its backend: `default` (the
+  login), a label you choose, or not assessed. A turn reported as on a
+  backend is always on it; only a failed hook leaves a turn unmarked.
+  `claude-stats repair backends [--dry-run]` restamps from the whole file.
+- **Usage estimate.** Each turn now carries a character-count estimate of
+  its input and output tokens (about 4 characters per token). It is a lower
+  bound: context resent with every request is not counted. The new
+  `backends.<label>` config block sets a backend's currency, model aliases and
+  rates. Without a configured rate the estimate uses list rates in USD and
+  says so. A model with no rate is named and estimated at 0.
+- **Where it shows.**
+  - `get_stats` and the dashboard summary carry `byBackend`: turns, responses
+    and measured cost per backend, and the estimate for each non-login
+    backend.
+  - `report` prints one line per non-login backend.
+  - `status` and `get_status` report the hooks' health, including unmarked
+    turns and zero-usage responses that have no mark.
+  - The estimate is never added to a total. Users with one backend see no
+    change.
+- New user guide: `doc/user-doc/backends.md`.
+
+### Changed
+
+- Schema V29 adds `messages.backend` and the marks tables, and V30 adds the
+  estimate columns. Both are additive. Run `claude-stats backfill` to fill in
+  the estimate for turns collected before this version.
+
 ## 0.26.0 — 2026-11-11
 
 ### Added — what a model switch would cost
