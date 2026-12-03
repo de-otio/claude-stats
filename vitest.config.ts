@@ -27,6 +27,8 @@ export default defineConfig({
       "@claude-stats/core/planMechanics": path.resolve(__dirname, "packages/core/src/planMechanics.ts"),
       "@claude-stats/core/parser/session": path.resolve(__dirname, "packages/core/src/parser/session.ts"),
       "@claude-stats/core/parser/apiRequest": path.resolve(__dirname, "packages/core/src/parser/apiRequest.ts"),
+      "@claude-stats/core/parser/backendMarks": path.resolve(__dirname, "packages/core/src/parser/backendMarks.ts"),
+      "@claude-stats/core/backend": path.resolve(__dirname, "packages/core/src/backend.ts"),
       "@claude-stats/core/parser/telemetry": path.resolve(__dirname, "packages/core/src/parser/telemetry.ts"),
       "@claude-stats/core/energy": path.resolve(__dirname, "packages/core/src/energy.ts"),
       "@claude-stats/core/i18n": path.resolve(__dirname, "packages/core/src/i18n.ts"),
