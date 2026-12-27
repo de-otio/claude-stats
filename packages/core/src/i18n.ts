@@ -6,6 +6,15 @@
 import i18next, { type TFunction, type i18n as I18nInstance } from "i18next";
 import { createRequire } from "node:module";
 
+// Keys are plain strings here, not a typed union, so i18next 27's check that
+// every variable is passed cannot see anything; it only rejects wrappers around t.
+declare module "i18next" {
+  interface CustomTypeOptions {
+    strictInterpolationChecks: false;
+    returnEmptyString: true;
+  }
+}
+
 // Build a require() that works in both ESM (import.meta.url) and CJS (esbuild
 // bundles where import.meta is empty). Falls back to __filename for CJS.
 const _url = typeof import.meta?.url === "string"
@@ -78,6 +87,8 @@ export async function initI18n(options: I18nOptions): Promise<I18nInstance> {
     // "init writes nothing to stdout" guards against it coming back.
     lng: options.lng ?? "en",
     fallbackLng: "en",
+    // "" is a translation: Japanese and Chinese join sentences without a space.
+    returnEmptyString: true,
     ns: [...options.ns, "common"],
     defaultNS: options.ns[0],
     resources: {

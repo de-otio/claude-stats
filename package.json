@@ -33,8 +33,8 @@
     "sharp": "^0.35.5",
     "qs": "^6.17.0",
     "fast-uri": "^3.1.6",
-    "vite": "^8.2.4",
-    "postcss-selector-parser": "^7.1.6"
+    "vite": "$vite",
+    "postcss-selector-parser": "^7.1.8"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.6.0",
@@ -46,7 +46,7 @@
     "fast-check": "^4.10.2",
     "tsx": "^4.23.15",
     "typescript": "^5.5.0",
-    "vite": "^8.2.4",
+    "vite": "^8.3.7",
     "vitest": "^5.0.5"
   }
 }

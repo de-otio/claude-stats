@@ -337,6 +337,13 @@ function packStrings(tr: InsightT): Array<[string, string | null]> {
 
 // ─── Tooth 1: no English residue ─────────────────────────────────────────────
 
+describe("an intentionally empty translation", () => {
+  it("stays empty instead of falling back to English", () => {
+    expect(jaT("common:insight.punctuation.caveatJoin")).toBe("");
+    expect(deT("common:insight.punctuation.caveatJoin")).not.toBe("");
+  });
+});
+
 describe("answer formatters state nothing in English of their own", () => {
   it("composes every answer sentence, caveat and enablement line from i18n keys", () => {
     for (const [label, answer] of allAnswers(rawT)) assertAnswerFullyKeyed(label, answer);

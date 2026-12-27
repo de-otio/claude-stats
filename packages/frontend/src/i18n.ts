@@ -2,6 +2,15 @@ import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
+// Keys are plain strings here, not a typed union, so i18next 27's check that
+// every variable is passed cannot see anything; it only rejects wrappers around t.
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    strictInterpolationChecks: false;
+    returnEmptyString: true;
+  }
+}
+
 import enCommon from '../../core/src/locales/en/common.json';
 import deCommon from '../../core/src/locales/de/common.json';
 import jaCommon from '../../core/src/locales/ja/common.json';
@@ -28,6 +37,8 @@ i18next
   .use(initReactI18next)
   .init({
     fallbackLng: 'en',
+    // "" is a translation: Japanese and Chinese join sentences without a space.
+    returnEmptyString: true,
     ns: ['frontend', 'common'],
     defaultNS: 'frontend',
     resources: {
