@@ -1,5 +1,6 @@
 # Calls the org-shared workflow that enables auto-merge on Dependabot's minor
-# and patch bumps; majors wait for a person. GitHub merges once the required
+# and patch bumps; majors wait for a person. So do updates of a 0.x version,
+# which the shared workflow would treat as minor. GitHub merges once the required
 # checks pass. See https://github.com/de-otio/.github for the implementation.
 #
 # `pull_request`, not `pull_request_target`: since 2026-12-02 GitHub blocks the
@@ -22,5 +23,6 @@ permissions:
 
 jobs:
   automerge:
-    if: github.actor == 'dependabot[bot]'
+    # Dependabot's title: "Bump <name> from 0.3.1 to 0.4.0".
+    if: github.actor == 'dependabot[bot]' && !contains(github.event.pull_request.title, ' from 0.')
     uses: de-otio/.github/.github/workflows/dependabot-claude-review.yml@main
