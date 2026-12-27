@@ -5,7 +5,11 @@
 #
 # .github/workflows/dependabot-handler.yml enables auto-merge for minor and
 # patch PRs (security or version), without a review. GitHub then merges the PR
-# once required status checks on `master` pass. Majors wait for a person.
+# once required status checks on `master` pass. Majors wait for a person, and so
+# does every update of a 0.x version, where a minor may break things.
+#
+# `cooldown` holds version updates back for 7 days, so that a bad release is
+# likely found before it merges here. Security updates are not held back.
 
 version: 2
 updates:
@@ -17,6 +21,8 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     labels:
       - dependencies
@@ -43,6 +49,12 @@ updates:
       # Group routine non-major bumps so we don't drown in PRs.
       # Major bumps stay individual and are merged by hand.
       patch-and-minor:
+        # Direct 0.x dependencies: a PR of their own, so that it is not merged
+        # with the group. Add new ones here; remove one when it reaches 1.0.
+        exclude-patterns:
+          - "age-encryption"
+          - "esbuild"
+          - "source-map-support"
         update-types:
           - minor
           - patch
@@ -85,6 +97,8 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     labels:
       - dependencies
@@ -108,6 +122,8 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     labels:
       - dependencies
