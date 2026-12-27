@@ -2,6 +2,22 @@
 
 All notable changes to the Claude Stats VS Code extension are documented here.
 
+## 0.28.1 — 2026-12-27
+
+### Security
+
+- **Dependency updates that clear every open advisory.** In the installed
+  extension this is `semver` 7.8.6 (moderate, slow parsing of crafted version
+  ranges). `cross-spawn` 7.1.2 (critical, Windows command injection) and `hono`
+  4.13 (low) are in the command line tool's dependencies. The others are
+  in the web dashboard or in development tools, which the extension does not
+  contain. Details are in `doc/user-doc/known-advisories.md`.
+
+### Changed
+
+- The translation library moved to its next major version (i18next 27). Texts
+  are unchanged.
+
 ## 0.28.0 — 2026-12-27
 
 ### Added — a person's own time per repo

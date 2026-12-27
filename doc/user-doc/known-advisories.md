@@ -8,18 +8,37 @@ This file exists so that "we know, and here is the reasoning" is checkable
 rather than assumed. An advisory that is genuinely unreachable is still shipped
 code, and a reader deserves to see the argument rather than a reassurance.
 
-**Last reviewed:** 2026-11-11, for extension release 0.26.0.
+**Last reviewed:** 2026-12-27, for extension release 0.28.1.
 
-At this review `npm audit --omit=dev` reported **zero** advisories in the
+At this review `npm audit` reports **zero** advisories in both lockfiles, dev
+dependencies included, and nothing is listed as open below. What 0.28.1 cleared:
+
+| Package | Severity | Now | Where it is |
+|---|---|---|---|
+| `semver` | moderate | 7.8.6 | VSIX and CLI, through `sharp`; also `aws-cdk-lib` |
+| `cross-spawn` | critical | 7.1.2 | CLI, through `@modelcontextprotocol/sdk` |
+| `hono` | low | 4.13.27 | CLI, through `@modelcontextprotocol/sdk` |
+| `fast-xml-parser` | moderate | 5.12.1 | web dashboard, through `aws-amplify` |
+| `vite` | critical | 8.4.4 | development only |
+| `parse5` | high | 8.1.1 | development only, through `jsdom` |
+| `postcss-selector-parser` | moderate | 7.2.1 | development only, through `tailwindcss` |
+| `minimatch` | moderate | 11.0.12 | development only, bundled in `aws-cdk-lib` 2.279.0 |
+
+All are updates inside the declared ranges, except the raised floors for `vite`,
+`postcss-selector-parser` and `aws-cdk-lib`. The versions were resolved with
+`npm update --before=<7 days ago>`, so that a release nobody has looked at yet
+does not get in.
+
+At the 0.26.0 review (2026-11-11) `npm audit --omit=dev` reported **zero** advisories in the
 VSIX's tree (`extension/`) and none in the CLI's. The root audit, which covers
 every workspace, reports two:
 
 - `fast-xml-parser` `<= 5.11.2` (low), through the dashboard's
   `aws-amplify` → `@aws-amplify/storage`. It is in the web dashboard's
   dependencies, not in the VSIX or the CLI, and the fix (5.12.0) is inside the
-  declared range — see "Open" below.
-- `minimatch` (moderate), dev-only, bundled inside `aws-cdk-lib` — see "Open"
-  below. `aws-cdk-lib@2.276.0`, the latest, still bundles the vulnerable
+  declared range.
+- `minimatch` (moderate), dev-only, bundled inside `aws-cdk-lib`.
+  `aws-cdk-lib@2.276.0`, the latest then, still bundles the vulnerable
   10.2.6.
 
 The `brace-expansion` copy bundled in `aws-cdk-lib` stays at 5.0.12, no longer
@@ -208,47 +227,13 @@ been overtaken by the advisory. The floor was raised to `^6.16.0`.
 
 ---
 
-## Open — web dashboard dependency, not in the VSIX or the CLI
-
-### `fast-xml-parser` — quadratic CPU on unterminated stop-node tags (low)
-
-| | |
-|---|---|
-| Advisory | [GHSA-474x-hrwr-fgx4](https://github.com/advisories/GHSA-474x-hrwr-fgx4) |
-| Affected | `fast-xml-parser <= 5.11.2` (the tree resolves 5.11.1) |
-| Reached via | `packages/frontend` → `aws-amplify@6.22.2` → `@aws-amplify/storage@6.17.0` |
-| Upstream | Fixed in 5.12.0, which is inside the declared range |
-
-Not in the VSIX (`extension/` audits clean) or the CLI. It is a dependency of the
-web dashboard's `aws-amplify` umbrella package; no source file in
-`packages/frontend` imports Amplify Storage, which is what uses the parser.
-Dependabot did not report it at this review. It clears with a lockfile-only
-update (`npm update fast-xml-parser`, then a frontend build) — a change to the
-dashboard's dependencies, not to the extension, so it is not part of the
-extension release.
-
-## Open — dev-only, never shipped
-
-### `minimatch` — DoS via globparts amplification (moderate)
-
-| | |
-|---|---|
-| Advisory | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) (Dependabot alert #108) |
-| Affected | `minimatch 7.0.0 – 11.0.0` (the tree resolves 10.2.6) |
-| Reached via | `packages/infra` → `aws-cdk-lib@2.275.0` → **bundled** `minimatch` |
-| Upstream | None yet. 2.276.0 is the latest `aws-cdk-lib` and still bundles 10.2.6; the fix is `minimatch` 11.0.1 |
-
-Same shape as the `brace-expansion` entry below, and the same two traps apply:
-the copy is `"inBundle": true`, so `overrides` cannot reach it, and the
-`npm audit fix --force` remedy it offers is a *downgrade* of `aws-cdk-lib` to
-2.239.0. Not shipped: the path is `"dev": true`, outside the VSIX and the CLI.
-It clears when AWS refreshes the bundle.
+## Cleared upstream — dev-only, never shipped
 
 ### `brace-expansion` — DoS via unbounded intermediate arrays (high) — cleared upstream
 
 No longer reported as of the 0.25.0 review: `aws-cdk-lib@2.275.0` bundles
-`brace-expansion` 5.0.12. Kept for the reasoning, which applies to `minimatch`
-above.
+`brace-expansion` 5.0.12. Kept for the reasoning, which applies to any
+package bundled in `aws-cdk-lib`.
 
 | | |
 |---|---|

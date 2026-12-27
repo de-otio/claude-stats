@@ -3,11 +3,9 @@
 # Security updates are governed by the repo-level "Dependabot security
 # updates" setting and run independently of this file.
 #
-# Each Dependabot PR (security or version) is reviewed by the org-shared
-# `dependabot-claude-review.yml` workflow (see
-# .github/workflows/dependabot-handler.yml), which checks for supply-chain
-# attack signals and enables GitHub auto-merge when the verdict is APPROVE.
-# GitHub then merges the PR once required status checks on `master` pass.
+# .github/workflows/dependabot-handler.yml enables auto-merge for minor and
+# patch PRs (security or version), without a review. GitHub then merges the PR
+# once required status checks on `master` pass. Majors wait for a person.
 
 version: 2
 updates:
@@ -43,8 +41,7 @@ updates:
         update-types: ["version-update:semver-major"]
     groups:
       # Group routine non-major bumps so we don't drown in PRs.
-      # Major bumps stay individual — the review workflow short-circuits
-      # majors to `needs-human-review` regardless of grouping.
+      # Major bumps stay individual and are merged by hand.
       patch-and-minor:
         update-types:
           - minor

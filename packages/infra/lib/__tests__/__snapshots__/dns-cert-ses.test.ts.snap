@@ -50,7 +50,7 @@ exports[`B2 — CertificateStack > CertificateStack snapshot 1`] = `
       "Properties": {
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
-          "S3Key": "f8b7112ff78fd0b6fab4c6b048fc1da9945198135db9a1e6b1d5cb4599d5a3d2.zip",
+          "S3Key": "72ae571d685f17a6d58dd21ffdf2f0f2fcc45102bdc4916e15129abb2525b48f.zip",
         },
         "Handler": "__entrypoint__.handler",
         "MemorySize": 128,
@@ -124,7 +124,7 @@ exports[`B2 — CertificateStack > CertificateStack snapshot 1`] = `
       "Properties": {
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-111111111111-us-east-1",
-          "S3Key": "08b23c75a1fe108c9fbd7896f6d7a668289c804be7852d611aecf2a0b501279f.zip",
+          "S3Key": "e85f121a37e8f08b699ed379d86800b70a9e3204de932db16379efc4eb8a7605.zip",
         },
         "Handler": "__entrypoint__.handler",
         "MemorySize": 128,
@@ -364,7 +364,7 @@ exports[`B2 — DnsStack NS delegation > cross-account DnsStack snapshot 1`] = `
       "Properties": {
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-111111111111-eu-central-1",
-          "S3Key": "a5fe024166a3df8388de657d326946d83ae25f1c63a13e9dc93d323bce14b550.zip",
+          "S3Key": "ca64705f2a4084c091803f7978c25228441da7c760b51466385a2d1f69dde1ff.zip",
         },
         "Handler": "__entrypoint__.handler",
         "MemorySize": 128,
@@ -408,7 +408,7 @@ exports[`B2 — DnsStack NS delegation > cross-account DnsStack snapshot 1`] = `
       "Properties": {
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-111111111111-eu-central-1",
-          "S3Key": "08b23c75a1fe108c9fbd7896f6d7a668289c804be7852d611aecf2a0b501279f.zip",
+          "S3Key": "e85f121a37e8f08b699ed379d86800b70a9e3204de932db16379efc4eb8a7605.zip",
         },
         "Handler": "__entrypoint__.handler",
         "MemorySize": 128,
@@ -575,7 +575,7 @@ exports[`B2 — DnsStack NS delegation > same-account DnsStack snapshot 1`] = `
       "Properties": {
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-111111111111-eu-central-1",
-          "S3Key": "08b23c75a1fe108c9fbd7896f6d7a668289c804be7852d611aecf2a0b501279f.zip",
+          "S3Key": "e85f121a37e8f08b699ed379d86800b70a9e3204de932db16379efc4eb8a7605.zip",
         },
         "Handler": "__entrypoint__.handler",
         "MemorySize": 128,
