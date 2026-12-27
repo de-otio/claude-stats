@@ -1106,6 +1106,15 @@ claude-stats cost-per-task --group-by model_effort
 
 ---
 
+## `human-time`
+
+Your own minutes per day and repo as JSON, estimated from the gaps between the
+messages you sent. `human-time-events` exports this computer's messages for
+`human-time --import` on another. Options, rule and output:
+[human-time.md](human-time.md).
+
+---
+
 ## `reprice`
 
 Price the **same token counts** of one model at another model's rates: what this period's Opus tokens would have cost as Fable. Read-only; it reads the per-message data, never the hourly rollup.

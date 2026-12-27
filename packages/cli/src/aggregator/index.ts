@@ -7,6 +7,7 @@
 import path from "path";
 import { discoverSessionFiles, getFileStats } from "../scanner/index.js";
 import { getGitRemoteUrl } from "../git.js";
+import { createRepoResolver } from "../humanTime/repos.js";
 import { parseSessionFile, hashFirstKb } from "@claude-stats/core/parser/session";
 import type { ParseResult } from "@claude-stats/core/parser/session";
 import { checkSchema } from "../schema/monitor.js";
@@ -154,6 +155,8 @@ export async function collect(
   const entriesByVersion = new Map<string, RawSessionEntry[]>();
   // Cache repo URLs per project path to avoid re-reading .git/config for each session file
   const repoUrlCache = new Map<string, string | null>();
+  // Remembers which repo each folder belongs to, before worktrees disappear.
+  const repoResolver = createRepoResolver(store);
   // A3: memoize the ticket-extraction commit-subject `git log` lookups across
   // this whole run — see `CommitSubjectsCache`'s doc comment in recap/git.ts.
   // Without this, `backfill` (which re-collects every session) spawns one
@@ -255,7 +258,11 @@ export async function collect(
       upsertedSessionIds.add(parsed.session.sessionId);
     }
 
+    for (const dir of parsed.touchedDirs) repoResolver.lookup(dir);
+
     store.transaction(() => {
+      repoResolver.save();
+
       // Compare-and-swap against the checkpoint we planned this parse from.
       // `getCheckpoint` above ran OUTSIDE any transaction and the parse is async,
       // so a second collector (VS Code extension, MCP server, CLI — all of which

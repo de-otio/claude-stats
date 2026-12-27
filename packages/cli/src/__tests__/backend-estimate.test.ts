@@ -90,7 +90,7 @@ describe("parser estimate", () => {
 
 describe("schema V30", () => {
   it("adds the estimate columns and upsert keeps the larger figure", async () => {
-    expect(SCHEMA_VERSION).toBe(30);
+    expect(SCHEMA_VERSION).toBe(31);
     const dir = tmpDir();
     const dbPath = path.join(dir, "stats.db");
     const store = new Store(dbPath);

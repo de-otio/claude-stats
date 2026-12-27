@@ -23,6 +23,7 @@ import type {
 import { sanitizePromptText } from "../sanitize.js";
 import { validIdentifier, validOpaqueId } from "../identifiers.js";
 import { isPlainApiRequestLine, readApiRequestFields } from "./apiRequest.js";
+import { touchedDirs } from "./touchedFiles.js";
 
 export interface ParseResult {
   session: SessionRecord | null;
@@ -56,6 +57,12 @@ export interface ParseResult {
    * see `apiRequest.ts`. Non-zero means the writer's line shape changed.
    */
   apiRequestHeadMisses: number;
+  /**
+   * Distinct folders this range shows work in: every entry's cwd and the
+   * folders of written files. The aggregator records which repo each belongs
+   * to while the folder (often a short-lived worktree) still exists.
+   */
+  touchedDirs: string[];
 }
 
 /** Classify a terminal `isApiErrorMessage` entry's short error string, or a
@@ -398,6 +405,7 @@ export async function parseSessionFile(
   // receives the rows through the aggregator.
   const apiRequests: ApiRequestFields[] = [];
   let apiRequestHeadMisses = 0;
+  const dirs = new Set<string>();
 
   let lineNumber = 0;
   for await (const { raw, offset } of streamProcessableLines(filePath, startOffset)) {
@@ -460,6 +468,7 @@ export async function parseSessionFile(
     // First VALID attributionAgent wins; an invalid value never blocks a later one.
     if (agentType === null) agentType = validIdentifier(entry.attributionAgent);
     if (entry.cwd && !cwdFromContent) cwdFromContent = entry.cwd;
+    for (const dir of touchedDirs(entry)) dirs.add(dir);
 
     const ts = toEpochMs(entry.timestamp);
     if (ts !== null) {
@@ -839,7 +848,7 @@ export async function parseSessionFile(
       }
     : null;
 
-  return { session, messages, errors, lastGoodOffset, firstKbHash, parentUuid, apiErrorEvents, unprefixedApiRequestLines, apiRequests, apiRequestHeadMisses };
+  return { session, messages, errors, lastGoodOffset, firstKbHash, parentUuid, apiErrorEvents, unprefixedApiRequestLines, apiRequests, apiRequestHeadMisses, touchedDirs: [...dirs] };
 }
 
 /**

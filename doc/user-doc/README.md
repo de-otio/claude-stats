@@ -12,6 +12,7 @@
 | [backup-and-sync.md](backup-and-sync.md) | Optional end-to-end-encrypted backup/sync, recovery keys, and the data-privacy model |
 | [team-sync.md](team-sync.md) | Optional aggregate-only usage sharing to a shared team backend, and what it can and cannot see |
 | [backends.md](backends.md) | Turns on more than one backend (e.g. a gateway): backend marks, per-backend rates and the usage estimate |
+| [human-time.md](human-time.md) | Your own minutes per day and repo, from the messages you sent; several computers |
 | [account-otel.md](account-otel.md) | Authoritative per-account attribution via Claude Code's OpenTelemetry export |
 | [faq.md](faq.md) | Common questions and troubleshooting |
 

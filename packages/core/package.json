@@ -192,6 +192,18 @@
       "types": "./dist/effort.d.ts",
       "default": "./dist/effort.js"
     },
+    "./parser/touchedFiles": {
+      "types": "./dist/parser/touchedFiles.d.ts",
+      "default": "./dist/parser/touchedFiles.js"
+    },
+    "./humanTimeLabels": {
+      "types": "./dist/humanTimeLabels.d.ts",
+      "default": "./dist/humanTimeLabels.js"
+    },
+    "./humanTime": {
+      "types": "./dist/humanTime.d.ts",
+      "default": "./dist/humanTime.js"
+    },
     "./repricing": {
       "types": "./dist/repricing.d.ts",
       "default": "./dist/repricing.js"
