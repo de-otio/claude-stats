@@ -31,6 +31,7 @@ import { registerOtelCommands } from "./otel-commands.js";
 import { registerRepairCommands } from "./repair-commands.js";
 import { registerPlanAdvisorCommands } from "./plan-advisor-commands.js";
 import { registerSyncCommands } from "./sync-commands.js";
+import { registerHumanTimeCommands } from "./human-time-command.js";
 import {
   loadSyncConfig,
   saveSyncConfig,
@@ -1867,6 +1868,7 @@ export async function buildCli(): Promise<Command> {
   // Account-attribution command groups (bodies filled in Phase 2).
   registerAccountCommands(program);
   registerOtelCommands(program);
+  registerHumanTimeCommands(program);
   registerRepairCommands(program);
   registerPlanAdvisorCommands(program);
   // Aggregate-only cloud sync: setup / sync / disconnect.

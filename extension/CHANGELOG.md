@@ -2,6 +2,29 @@
 
 All notable changes to the Claude Stats VS Code extension are documented here.
 
+## 0.28.0 — 2026-12-27
+
+### Added — a person's own time per repo
+
+- **`claude-stats human-time`** estimates, from your transcripts, how many
+  minutes you spent per day and repo, as JSON. Each message you typed gets the
+  time since your previous one, up to a cap (10 minutes by default). The time
+  goes to the repos whose files changed in that turn, else to the repo of the
+  message's folder. Agent, peer and scheduled messages are not counted.
+- **`claude-stats human-time-events`** exports the events of one computer, and
+  `human-time --import` merges them, so time on two computers is not counted
+  twice. The file holds no text or paths, and only the repos of the owners you
+  name. claude-stats does not send it anywhere.
+- **Folder labels.** `--labels` splits one repo into several projects by
+  folder. A message without file changes follows its session.
+- The rule and its known errors are in `doc/user-doc/human-time.md`.
+
+### Changed
+
+- The database schema is now version 31. `collect` records the folder and repo
+  of each checkout, so time in a worktree that is deleted later can still be
+  assigned.
+
 ## 0.27.1 — 2026-12-03
 
 ### Fixed

@@ -30,7 +30,7 @@ import { placeholderOutputSql } from "./placeholder-sql.js";
 import { requireTicketKey } from "@claude-stats/core/tickets";
 import { sanitizePromptText, decodeHtmlEntities } from "@claude-stats/core/sanitize";
 
-export const SCHEMA_VERSION = 30;
+export const SCHEMA_VERSION = 31;
 
 /**
  * SQL (0/1) classifying a `messages` row as a long-context request, over the
@@ -238,6 +238,7 @@ export class Store {
     if (current < 28) this.migrateToV28();
     if (current < 29) this.migrateToV29();
     if (current < 30) this.migrateToV30();
+    if (current < 31) this.migrateToV31();
 
     // Stamp the version FORWARD ONLY.
     //
@@ -806,6 +807,37 @@ export class Store {
       }
       throw err;
     }
+  }
+
+  /**
+   * V31: which repo a checkout folder belongs to, recorded while the folder
+   * exists. Worktrees are deleted after a merge, and nothing in a transcript
+   * says whose they were. Holds the repo name only, never a remote URL (a URL
+   * can carry a credential).
+   */
+  private migrateToV31(): void {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS repo_roots (
+        root       TEXT PRIMARY KEY,
+        repo       TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+    `);
+  }
+
+  /** Every recorded checkout folder and its repo name (V31). */
+  getRepoRoots(): Map<string, string> {
+    const rows = this.db.prepare("SELECT root, repo FROM repo_roots").all() as Array<{ root: string; repo: string }>;
+    return new Map(rows.map((r) => [r.root, r.repo]));
+  }
+
+  /** Record checkout folders; a folder reused for another repo is overwritten. */
+  upsertRepoRoots(roots: ReadonlyMap<string, string>): void {
+    const stmt = this.db.prepare(
+      `INSERT INTO repo_roots (root, repo, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(root) DO UPDATE SET repo = excluded.repo, updated_at = excluded.updated_at`,
+    );
+    for (const [root, repo] of roots) stmt.run(root, repo, Date.now());
   }
 
   private migrateToV13(): void {

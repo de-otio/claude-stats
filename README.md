@@ -153,6 +153,7 @@ claude-stats report --html        # export a standalone HTML dashboard file
 | `report`       | Print usage summary, per-session detail, or trend breakdown     |
 | `spending`     | Detailed cost breakdown by model, session, tool, and MCP server |
 | `cost-per-task`| Cost per successful task — outcome-cost overall and per model (`--group-by model_effort` for model and effort) |
+| `human-time`   | Your own minutes per day and repo, from the gaps between your messages ([details](doc/user-doc/human-time.md)) |
 | `reprice`      | Price a window's tokens at another model's rates (equal token volume, an upper bound) |
 | `task-outcome` | Label a task `success`/`partial`/`fail` to ground the metric    |
 | `pack`         | Write the justification pack (HTML + CSV) for one month         |
